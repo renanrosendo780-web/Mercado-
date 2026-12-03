@@ -81,7 +81,8 @@
     };
 
 
-    const STORAGE_KEY = "mercadoConfiancaSmartPlans";
+    const STORAGE_KEY = "mc_PREVIEW60_mercadoConfiancaSmartPlans";
+    const downloadList = document.querySelector("#ciDownloadList");
 
     let shoppingBudget = 0;
     let shoppingItems = [];
@@ -106,34 +107,35 @@
     }
 
 
-    function getProducts() {
-
-        return getAllProductCards()
-            .map(card => ({
-                ...getProductData(card),
-                card,
-                available: isAvailable(card)
-            }))
-            .filter(product => product.price > 0);
-
+    function productFamily(name) {
+        return normalize(name)
+            .replace(/\s+(?:\d+\s+unidades\s+de\s+)?\d+(?:[,.]\d+)?\s*(?:kg|g|ml|l|unidades?)\s*$/, "")
+            .trim();
     }
 
+    function isComparableProduct(a, b) {
+        return normalize(a.category) === normalize(b.category) &&
+            productFamily(a.name) === productFamily(b.name);
+    }
 
-    function isAvailable(card) {
+    function categoryIllustration(category) {
+        const slug = normalize(category);
+        return ["hortifruti", "acougue", "laticinios", "padaria", "mercearia", "bebidas", "limpeza", "higiene"].includes(slug)
+            ? `produto-ilustracao-${slug}.svg` : "produto-sem-foto.svg";
+    }
 
-        const availability = card.dataset.available;
-        const stock = card.dataset.stock;
+    ci.shoppingItems?.addEventListener("error", event => {
+        const image = event.target;
+        if (!(image instanceof HTMLImageElement) || image.dataset.fallback) return;
+        image.dataset.fallback = "1";
+        image.src = categoryIllustration(image.dataset.category);
+        image.alt = "Ilustração da categoria";
+    }, true);
 
-        if (availability === "false") {
-            return false;
-        }
-
-        if (stock !== undefined && Number(stock) <= 0) {
-            return false;
-        }
-
-        return true;
-
+    function getProducts() {
+        return (window.MERCADO_CATALOGO || [])
+            .filter(product => product.price > 0)
+            .map(product => ({ ...product, available: true }));
     }
 
 
@@ -740,7 +742,8 @@
                 <div class="ci-product-image">
 
                     <img
-                        src="${escapeHTML(item.image || "")}"
+                        src="${escapeHTML(item.image || categoryIllustration(item.category))}"
+                        data-category="${escapeHTML(item.category)}"
                         alt="${escapeHTML(item.name)}"
                         loading="lazy"
                     >
@@ -759,7 +762,7 @@
                     </span>
 
                     <span class="ci-product-unit-price">
-                        ${money(item.price)} / unidade
+                        ${money(item.price)} por embalagem
                     </span>
 
 
@@ -816,6 +819,7 @@
         renderEconomySuggestions();
         updateStockAlert();
 
+        if (downloadList) downloadList.disabled = shoppingItems.length === 0;
         if (ci.sendToCart) {
             ci.sendToCart.disabled = shoppingItems.length === 0;
         }
@@ -1055,7 +1059,7 @@
 
                             <span>
                                 ${money(value)}
-                                (${percentage.toFixed(1)}%)
+                                (${percentage.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)
                             </span>
 
                         </div>
@@ -1108,7 +1112,7 @@
 
                     return product.available &&
                         product.id !== item.id &&
-                        normalize(product.category) === normalize(item.category) &&
+                        isComparableProduct(product, item) &&
                         product.price < item.price;
 
                 })
@@ -1138,7 +1142,7 @@
 
             ci.economy.innerHTML = `
                 <div class="ci-suggestion-empty">
-                    Não encontramos alternativas mais baratas na mesma categoria dos produtos selecionados.
+                    Não encontramos alternativas mais baratas para os mesmos produtos em outras embalagens.
                 </div>
             `;
 
@@ -1172,7 +1176,7 @@
                 <div class="ci-suggestion-action">
 
                     <strong class="ci-suggestion-saving">
-                        Economize ${money(suggestion.saving)}
+                        ${money(suggestion.saving)} a menos na lista
                     </strong>
 
                     <button
@@ -1226,7 +1230,7 @@
 
                 return product.available &&
                     product.id !== current.id &&
-                    normalize(product.category) === normalize(current.category);
+                    isComparableProduct(product, current);
 
             })
             .sort((a, b) => a.price - b.price);
@@ -1240,7 +1244,7 @@
             ci.substitutionProducts.innerHTML = `
                 <p>
                     Não encontramos outros produtos disponíveis
-                    nesta categoria.
+                    para este produto.
                 </p>
             `;
 
@@ -1514,6 +1518,13 @@
        19. ADICIONAR LISTA AO CARRINHO
     ===================================================== */
 
+    downloadList?.addEventListener("click", () => {
+        if (!shoppingItems.length || typeof window.saveMarketTextList !== "function") return;
+        const lines = shoppingItems.map(item => `${item.quantity} × ${item.name} · ${money(item.quantity * item.price)}`);
+        lines.push(`Total previsto: ${money(calculateTotal())}`);
+        window.saveMarketTextList("lista-planejada-confianca.txt","Planejador de compra",lines);
+    });
+
     ci.sendToCart?.addEventListener("click", () => {
 
         if (!shoppingItems.length) {
@@ -1561,7 +1572,7 @@
         });
 
 
-        notify("Sua lista foi enviada ao carrinho!");
+        window.location.assign("index.html?sacola=1");
 
     });
 

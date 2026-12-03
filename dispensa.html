@@ -8,9 +8,18 @@
     <title>Cadastro | Mercado Confiança</title>
 
     <link rel="stylesheet" href="dispensa.css">
+    <link rel="stylesheet" href="paginas.css">
 </head>
 
 <body>
+<nav class="market-page-bar" aria-label="Navegação da loja">
+    <a class="page-brand" href="index.html"><b aria-hidden="true">C</b><span>Mercado Confiança<small>LUGAR CERTO</small></span></a>
+    <div class="market-page-links">
+      <a href="iamercado.html">Planejador</a>
+      <a href="dispensa.html" aria-current="page">Despensa</a>
+      <a href="index.html?sacola=1" aria-label="Abrir minha sacola">Sacola</a>
+    </div>
+</nav>
 
 <!-- =========================================
      MINHA DESPENSA DIGITAL
@@ -275,7 +284,7 @@
         <div class="pantry-shopping-action">
             <span>
                 <strong id="pantryShoppingItems">0</strong>
-                produtos para comprar
+                <span id="pantryShoppingLabel">produtos para comprar</span>
             </span>
 
             <button
@@ -285,6 +294,7 @@
             >
                 Adicionar ao carrinho
             </button>
+        <button type="button" id="pantryDownloadList" class="pantry-secondary-button" disabled>Baixar lista</button>
         </div>
 
     </section>
@@ -308,6 +318,10 @@
 
 <!-- FIM DA DESPENSA DIGITAL -->
 
-  <script src="dispensa.html"></script>
+  <script src="runtime.js"></script>
+<script src="catalogo.js"></script>
+<script src="script.js"></script>
+<script src="lista-download.js"></script>
+<script src="dispensa.js"></script>
   </body>
 </html>

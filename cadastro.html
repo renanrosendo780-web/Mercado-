@@ -105,7 +105,8 @@
 
 
                     <!-- FORMULÁRIO -->
-                    <form id="formCadastro">
+                    <p class="demo-notice" id="cadastroDemo">Demonstração: use somente dados fictícios. Nenhuma conta é criada ou enviada.</p>
+                    <form id="formCadastro" aria-describedby="cadastroDemo" method="dialog" autocomplete="off">
 
                         <!-- NOME -->
                         <div class="form-group">
@@ -232,13 +233,15 @@
                         <!-- BOTÃO -->
                         <button
                             type="submit"
+                            id="cadastroSubmit" disabled
                             class="cadastro-button"
                         >
-                            Criar minha conta
+                            Validar cadastro de teste
                             <span>→</span>
                         </button>
 
                     </form>
+                    <p id="cadastroStatus" class="demo-notice" role="status" hidden></p>
 
 
                     <!-- LOGIN -->
@@ -255,10 +258,10 @@
                     
                     <div class="login-ADM">
 
-                        Conta ADM simulação
+                        Painel administrativo
 
                         <a href="admin.html">
-                            Fazer login conta ADM
+                            Acessar demonstração
                         </a>
 
                     </div>

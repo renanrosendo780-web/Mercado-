@@ -17,10 +17,10 @@ const $$ = (selector, parent = document) =>
     [...parent.querySelectorAll(selector)];
 
 const STORAGE = {
-    cart: "mercadoConfiancaCart",
-    favorites: "mercadoConfiancaFavorites",
-    history: "mercadoConfiancaHistory",
-    prePurchases: "mercadoConfiancaPrePurchases"
+    cart: "mc_PREVIEW60_mercadoConfiancaCart",
+    favorites: "mc_PREVIEW60_mercadoConfiancaFavorites",
+    history: "mc_PREVIEW60_mercadoConfiancaHistory",
+    prePurchases: "mc_PREVIEW60_mercadoConfiancaPrePurchases"
 };
 
 const catalogSearch = $("#catalogSearch");
@@ -44,6 +44,23 @@ const menuOverlay = $("#marketMenuOverlay");
 const menuPanel = $("#marketMenuPanel");
 
 let selectedGridColumns = 4;
+let onlyFavorites = false;
+const comparedProducts = new Map();
+const compareDialog = $("#compareDialog");
+const sortMenu = $("#catalogSort");
+const budgetCap = $("#budgetCap");
+const originalCardOrder = new WeakMap();
+const demoApi = window.MERCADO_API_ENABLED === true;
+let serverCatalog = new Map();
+const panelFocus = new WeakMap();
+function rememberFocus(panel) {
+    if (panel && !panel.classList.contains("open")) panelFocus.set(panel, document.activeElement);
+}
+function restoreFocus(panel) {
+    const target = panel && panelFocus.get(panel);
+    if (target?.isConnected && !target.closest("[inert]")) target.focus({ preventScroll: true });
+    if (panel) panelFocus.delete(panel);
+}
 
 
 /* =========================================================
@@ -63,9 +80,11 @@ function loadStorage(key, fallback) {
 function saveStorage(key, data) {
     try {
         localStorage.setItem(key, JSON.stringify(data));
+        return true;
     } catch (error) {
         console.error("Erro ao salvar dados:", error);
         showNotification("Não foi possível salvar os dados.", "error");
+        return false;
     }
 }
 
@@ -131,7 +150,10 @@ function getProductData(card) {
             .replace(",", ".");
     }
 
-    const price = Number(normalized) || 0;
+    const originalPrice = Number(normalized) || 0;
+    const id = `${name}|${category}|${originalPrice}`;
+    const record = serverCatalog.get(id);
+    const price = record ? record.price_cents / 100 : originalPrice;
 
     const image =
         card.dataset.image ||
@@ -143,7 +165,6 @@ function getProductData(card) {
         $(".product-description", card)?.textContent.trim() ||
         "Produto disponível no Mercado Confiança.";
 
-    const id = `${name}|${category}|${price}`;
 
     return {
         id,
@@ -209,6 +230,7 @@ function unlockPageIfPossible() {
     const detailsOpen = detailsPanel?.classList.contains("open");
     const menuOpen = menuOverlay?.classList.contains("open");
     const informationOpen = $("#informationPanel")?.classList.contains("open");
+    if ($("#checkoutReview")?.open || compareDialog?.open) return;
 
     if (!cartOpen && !detailsOpen && !menuOpen && !informationOpen) {
         document.body.classList.remove("panel-open");
@@ -227,19 +249,27 @@ function openMarketMenu() {
         return;
     }
 
+    rememberFocus(menuPanel);
+    if (menuPanel) menuPanel.inert = false;
+    menuButton?.setAttribute("aria-expanded", "true");
     menuOverlay.classList.add("open");
     menuOverlay.setAttribute("aria-hidden", "false");
 
     menuPanel?.classList.add("open");
+    $("#closeMarketMenu")?.focus({ preventScroll: true });
 
     lockPage();
 }
 
 function closeMarketMenu() {
+    const wasOpen = menuPanel?.classList.contains("open");
+    if (menuPanel) menuPanel.inert = true;
+    menuButton?.setAttribute("aria-expanded", "false");
     menuOverlay?.classList.remove("open", "active", "show");
     menuOverlay?.setAttribute("aria-hidden", "true");
 
     menuPanel?.classList.remove("open", "active", "show");
+    if (wasOpen) restoreFocus(menuPanel);
 
     unlockPageIfPossible();
 }
@@ -367,6 +397,7 @@ function toggleFavorite(product) {
     saveStorage(STORAGE.favorites, favorites);
 
     updateFavoriteButtons();
+    if (onlyFavorites) filterProducts();
 
     if (
         detailsPanel?.classList.contains("open") &&
@@ -418,11 +449,14 @@ function createCartPanel() {
 
     panel.id = "cartPanel";
     panel.className = "cart-panel";
-    panel.setAttribute("aria-label", "Meu carrinho");
+    panel.setAttribute("aria-label", "Minha sacola");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.inert = true;
 
     panel.innerHTML = `
         <div class="panel-header">
-            <h2>Meu carrinho</h2>
+            <h2>Minha sacola</h2>
 
             <button
                 class="panel-close"
@@ -442,8 +476,9 @@ function createCartPanel() {
             </p>
 
             <button class="checkout-button" id="checkoutButton">
-                Finalizar compra
+                Revisar pedido
             </button>
+            <button type="button" id="saveShoppingList" class="review-back save-list">Salvar como lista</button>
         </div>
     `;
 
@@ -455,6 +490,14 @@ function createCartPanel() {
 
     $("#checkoutButton", panel).addEventListener("click", checkout);
 
+    $("#saveShoppingList", panel).addEventListener("click", () => {
+        const items = Object.values(cart).map(item => ({...item}));
+        if (!items.length) return;
+        if (saveStorage(STORAGE.prePurchases, items)) {
+            prePurchases = items;
+            showNotification("Lista atualizada. Acesse Listas salvas no menu.");
+        }
+    });
     panel.addEventListener("click", handleCartClick);
 }
 
@@ -472,6 +515,8 @@ function openCart() {
     closeDetailsPanel();
     closeMarketMenu();
 
+    rememberFocus(panel);
+    panel.inert = false;
     panel.classList.add("open");
     overlay.classList.add("show");
 
@@ -481,13 +526,15 @@ function openCart() {
 
     renderCart();
 
-    setTimeout(() => {
-        $("#closeCart")?.focus();
-    }, 200);
+    $("#closeCart")?.focus({ preventScroll: true });
 }
 
-function closeCart() {
-    $("#cartPanel")?.classList.remove("open");
+function closeCart({restore = true} = {}) {
+    const panel = $("#cartPanel");
+    const wasOpen = panel?.classList.contains("open");
+    panel?.classList.remove("open");
+    if (panel) panel.inert = true;
+    if (restore && wasOpen) restoreFocus(panel);
     $("#cartOverlay")?.classList.remove("show");
 
     $("#cartOverlay")?.setAttribute("aria-hidden", "true");
@@ -508,7 +555,7 @@ $("#menuOpenCart")?.addEventListener("click", () => {
 ========================================================= */
 
 function addToCart(product, quantity = 1) {
-    if (!product || product.price <= 0) {
+    if (!product?.id || product.price <= 0) {
         showNotification(
             "Não foi possível adicionar esse produto.",
             "error"
@@ -516,12 +563,18 @@ function addToCart(product, quantity = 1) {
         return;
     }
 
-    const safeQuantity = Math.max(
+    let safeQuantity = Math.max(
         1,
         Math.min(99, Math.floor(Number(quantity) || 1))
     );
 
     if (cart[product.id]) {
+        const remaining = 99 - cart[product.id].quantity;
+        if (remaining <= 0) {
+            showNotification("O limite é 99 unidades por produto.", "error");
+            return;
+        }
+        safeQuantity = Math.min(remaining, safeQuantity);
         cart[product.id].quantity += safeQuantity;
     } else {
         cart[product.id] = {
@@ -530,7 +583,7 @@ function addToCart(product, quantity = 1) {
         };
     }
 
-    saveStorage(STORAGE.cart, cart);
+    if (!saveStorage(STORAGE.cart, cart)) return false;
 
     updateCartCount();
     renderCart();
@@ -540,6 +593,7 @@ function addToCart(product, quantity = 1) {
     showNotification(
         `${safeQuantity} ${unitLabel} de ${product.name} adicionado(s) ao carrinho!`
     );
+    return true;
 }
 
 
@@ -557,7 +611,7 @@ function updateCartCount() {
     $$(".cart-count").forEach(element => {
         element.textContent = total;
         element.setAttribute("aria-label", `${total} itens no carrinho`);
-        element.hidden = total === 0;
+        element.hidden = false;
     });
 }
 
@@ -568,6 +622,9 @@ function renderCart() {
     if (!container || !subtotalElement) return;
 
     const items = Object.values(cart);
+    $("#checkoutButton").disabled = items.length === 0;
+    $("#saveShoppingList").disabled = items.length === 0;
+    openCartButton?.setAttribute("aria-label", `Minha sacola, ${items.reduce((sum, item) => sum + item.quantity, 0)} itens`);
 
     if (items.length === 0) {
         container.innerHTML = `
@@ -657,6 +714,7 @@ function handleCartClick(event) {
     if (!cart[id]) return;
 
     if (action === "increase") {
+        if (cart[id].quantity >= 99) return;
         cart[id].quantity++;
     }
 
@@ -685,35 +743,89 @@ function handleCartClick(event) {
    14. FINALIZAÇÃO E HISTÓRICO
 ========================================================= */
 
+const reviewDialog = $("#checkoutReview");
+let reviewSnapshot = null;
+
 function checkout() {
-    const items = Object.values(cart);
-
-    if (items.length === 0) {
-        showNotification("Seu carrinho está vazio.", "error");
-        return;
-    }
-
-    const total = items.reduce(
-        (sum, item) => sum + item.price * item.quantity,
-        0
-    );
-
-    const purchase = {
-        id: Date.now(),
-        date: new Date().toISOString(),
-        items: items.map(item => ({ ...item })),
-        total
-    };
-
-    purchaseHistory.unshift(purchase);
-
-    saveStorage(STORAGE.history, purchaseHistory);
-
-    showNotification(
-        "Resumo salvo! O pagamento ainda precisa ser integrado."
-    );
+    const items = Object.values(cart).map(item => ({ ...item }));
+    if (!items.length || !reviewDialog) return;
+    const cents = items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0);
+    reviewSnapshot = { items, total: cents / 100, requestId: globalThis.crypto?.randomUUID?.() || `mc-${Date.now()}-${Math.random().toString(36).slice(2)}` };
+    $("#reviewStorage").textContent = demoApi
+        ? "Salve seu resumo no banco de demonstração deste computador. Não é um pedido confirmado."
+        : "Salve sua lista de compras neste navegador. Ela não é um pedido confirmado.";
+    $("#reviewItems").replaceChildren(...items.map(item => {
+        const row = document.createElement("li");
+        const description = document.createElement("span");
+        const total = document.createElement("strong");
+        description.textContent = `${item.quantity} × ${item.name}`;
+        total.textContent = formatPrice(Math.round(item.price * 100) * item.quantity / 100);
+        row.append(description, total);
+        return row;
+    }));
+    $("#reviewTotal").textContent = formatPrice(reviewSnapshot.total);
+    $("#saveOrderSummary").disabled = false;
+    $("#reviewStatus").hidden = true;
+    closeCart({ restore: false });
+    reviewDialog.showModal();
+    lockPage();
 }
 
+$("#returnToCart")?.addEventListener("click", () => {
+    reviewDialog.close();
+    openCart();
+});
+
+reviewDialog?.addEventListener("close", () => {
+    unlockPageIfPossible();
+    if (!$("#cartPanel")?.classList.contains("open")) openCartButton?.focus({ preventScroll: true });
+});
+
+$("#saveOrderSummary")?.addEventListener("click", async () => {
+    if (!reviewSnapshot) return;
+    const snapshot = reviewSnapshot;
+    const button = $("#saveOrderSummary");
+    const status = $("#reviewStatus");
+    button.disabled = true;
+    const signature = items => JSON.stringify(items.map(x => [x.id, x.quantity]).sort((a,b) => a[0].localeCompare(b[0])));
+    const last = purchaseHistory[0];
+    const same = last && Array.isArray(last.items) && signature(last.items) === signature(snapshot.items)
+        && (!demoApi || last.fromDemoDatabase);
+    let entry = { ...snapshot, id: Date.now(), date: new Date().toISOString() };
+    try {
+        if (demoApi && !same) {
+            const response = await fetch("api/resumos", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    request_id: snapshot.requestId,
+                    items: snapshot.items.map(({id, quantity}) => ({id, quantity}))
+                }),
+                signal: AbortSignal.timeout(7000)
+            });
+            if (!response.ok) throw new Error("Resumo não salvo no banco local.");
+            const saved = await response.json();
+            entry = { ...entry, id: saved.id, total: saved.total_cents / 100, fromDemoDatabase: true };
+        }
+        const history = same ? purchaseHistory : [entry, ...purchaseHistory].slice(0, 50);
+        const savedOnDevice = same || saveStorage(STORAGE.history, history);
+        if (!savedOnDevice && !demoApi) throw new Error("Não foi possível salvar no navegador.");
+        purchaseHistory = history;
+        if (snapshot === reviewSnapshot && reviewDialog.open) {
+            $("#reviewTotal").textContent = formatPrice(same ? last.total : entry.total);
+            status.textContent = demoApi
+                ? "Resumo salvo no banco local de demonstração. Nenhum pagamento foi realizado."
+                : "Resumo salvo neste navegador. Nenhum pagamento foi realizado.";
+            status.hidden = false;
+        }
+    } catch (error) {
+        if (snapshot === reviewSnapshot && reviewDialog.open) {
+            status.textContent = "Não deu para salvar o resumo. A sua sacola foi mantida. Tente novamente.";
+            status.hidden = false;
+            button.disabled = false;
+        }
+    }
+});
 
 /* =========================================================
    15. PAINEL DE DETALHES
@@ -739,7 +851,8 @@ function openDetailsPanel(card) {
     const price = $("#detailsPrice");
 
     if (image) {
-        image.src = product.image;
+        delete image.dataset.fallback;
+        image.src = product.image || "produto-sem-foto.svg";
         image.alt = product.name;
     }
 
@@ -750,7 +863,10 @@ function openDetailsPanel(card) {
 
     setDetailsQuantity(1);
 
+    rememberFocus(detailsPanel);
+    detailsPanel.inert = false;
     detailsPanel.classList.add("open");
+    $("#closeDetails")?.focus({ preventScroll: true });
 
     if (detailsOverlay) {
         detailsOverlay.classList.add("show");
@@ -763,7 +879,10 @@ function openDetailsPanel(card) {
 }
 
 function closeDetailsPanel() {
+    const wasOpen = detailsPanel?.classList.contains("open");
     detailsPanel?.classList.remove("open");
+    if (detailsPanel) detailsPanel.inert = true;
+    if (wasOpen) restoreFocus(detailsPanel);
 
     detailsOverlay?.classList.remove("show", "active", "open");
 
@@ -893,49 +1012,148 @@ document.addEventListener("click", event => {
    19. FILTROS DO CATÁLOGO
 ========================================================= */
 
+function normalizeSearch(text) {
+    return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+}
+
 function filterProducts() {
-    const search = (catalogSearch?.value || "")
-        .trim()
-        .toLocaleLowerCase("pt-BR");
-
+    const search = normalizeSearch(catalogSearch?.value);
     const category = categoryFilter?.value || "";
-    const letter = letterFilter?.value || "";
-
-    let visible = 0;
+    const letter = normalizeSearch(letterFilter?.value);
+    const limit = Number(budgetCap?.value) || Infinity;
+    const visible = new Set();
+    const displayedGroups = new Set();
 
     getAllProductCards().forEach(card => {
         const product = getProductData(card);
-
-        const name = product.name.toLocaleLowerCase("pt-BR");
-        const productCategory = product.category.toLocaleLowerCase("pt-BR");
-
-        const matchesSearch =
-            name.includes(search) ||
-            productCategory.includes(search);
-
-        const matchesCategory =
-            !category ||
-            product.category === category;
-
-        const matchesLetter =
-            !letter ||
-            name.startsWith(letter.toLocaleLowerCase("pt-BR"));
-
-        const show =
-            matchesSearch &&
-            matchesCategory &&
-            matchesLetter;
-
+        const name = normalizeSearch(product.name);
+        const searchText = `${name} ${normalizeSearch(product.category)}`;
+        const show = search.split(/\s+/).every(part => searchText.includes(part))
+            && (!category || product.category === category)
+            && (!letter || name.startsWith(letter))
+            && (!onlyFavorites || favorites.includes(product.id))
+            && product.price <= limit;
         card.hidden = !show;
         card.style.display = show ? "" : "none";
+        if (show) {
+            visible.add(product.id);
+            displayedGroups.add(card.closest("section"));
+        }
+    });
+    for (const group of $$(".product-section")) {
+        if (group) group.hidden = !displayedGroups.has(group);
+    }
+    const empty = $("#catalogEmpty");
+    if (empty) empty.hidden = visible.size !== 0;
+    if (filterResults) {
+        filterResults.textContent = visible.size === 1 ? "1 produto encontrado" : `${visible.size} produtos encontrados`;
+    }
+    $$(".category-card[data-category]").forEach(card => {
+        const active = !!category && card.dataset.category === category;
+        card.classList.toggle("active", active);
+        card.setAttribute("aria-pressed", String(active));
+    });
+}
 
-        if (show) visible++;
+$("#favoritosOnly")?.addEventListener("click", event => {
+    onlyFavorites = !onlyFavorites;
+    event.currentTarget.setAttribute("aria-pressed", String(onlyFavorites));
+    filterProducts();
+});
+$("#resetEmpty")?.addEventListener("click", () => {
+    clearFilters?.click();
+    $("#toggleCatalogFilters")?.focus({ preventScroll: true });
+});
+
+function sortCatalog() {
+    const order = sortMenu?.value || "featured";
+    for (const grid of $$(".products-grid")) {
+        const cards = $$(".product-card", grid);
+        cards.forEach((card, index) => {
+            if (!originalCardOrder.has(card)) originalCardOrder.set(card,index);
+        });
+        cards.sort((a,b) => {
+            const first = getProductData(a), second = getProductData(b);
+            if (order === "priceAsc") return first.price - second.price;
+            if (order === "priceDesc") return second.price - first.price;
+            if (order === "name") return first.name.localeCompare(second.name,"pt-BR");
+            return originalCardOrder.get(a) - originalCardOrder.get(b);
+        });
+        grid.append(...cards);
+    }
+}
+
+sortMenu?.addEventListener("change", () => {
+    sortCatalog();
+    filterProducts();
+});
+budgetCap?.addEventListener("input", filterProducts);
+$("#shortcutFavorites")?.addEventListener("click", () => {
+    onlyFavorites = true;
+    $("#favoritosOnly")?.setAttribute("aria-pressed","true");
+    filterProducts();
+});
+
+function updateComparison() {
+    const count = comparedProducts.size;
+    $("#comparisonBar").hidden = count === 0;
+    $("#compareCount").textContent = count === 1 ? "1 de 3 produtos" : `${count} de 3 produtos`;
+    $("#openComparison").disabled = count < 2;
+    for (const card of getAllProductCards()) {
+        const button = $(".compare-product",card);
+        if (!button) continue;
+        const item = getProductData(card);
+        const selected = comparedProducts.has(item.id);
+        button.setAttribute("aria-pressed",String(selected));
+        button.setAttribute("aria-label",`${selected ? "Remover da comparação" : "Comparar"}: ${item.name}`);
+        button.textContent = selected ? "Selecionado" : "Comparar";
+    }
+}
+function installComparison() {
+    if (!compareDialog) return;
+    for (const card of getAllProductCards()) {
+        const item = getProductData(card);
+        const target = $(".product-actions",card);
+        if (!target) continue;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "compare-product";
+        button.addEventListener("click", () => {
+            if (comparedProducts.has(item.id)) comparedProducts.delete(item.id);
+            else if (comparedProducts.size === 3) return showNotification("Você pode comparar até três produtos.","error");
+            else comparedProducts.set(item.id,getProductData(card));
+            updateComparison();
+        });
+        target.append(button);
+    }
+
+    $("#resetComparison").addEventListener("click", () => {
+        comparedProducts.clear();
+        updateComparison();
+        $("#favoritosOnly")?.focus({preventScroll:true});
     });
 
-    if (filterResults) {
-        filterResults.textContent =
-            `${visible} produto(s) encontrado(s)`;
-    }
+    $("#openComparison").addEventListener("click", () => {
+        const items = [...comparedProducts.values()].sort((a,b) => a.price - b.price);
+        if (items.length < 2) return;
+        $("#compareRows").replaceChildren(...items.map((item,index) => {
+            const row=document.createElement("li");
+            const text=document.createElement("span");
+            const name=document.createElement("b");
+            const cat=document.createElement("small");
+            const price=document.createElement("strong");
+            name.textContent=item.name;
+            cat.textContent=item.category + (index === 0 && items[1].price > item.price ? " · Menor preço" : "");
+            price.textContent=formatPrice(item.price);
+            text.append(name,cat);
+            row.append(text,price);
+            return row;
+        }));
+        compareDialog.showModal();
+        lockPage();
+    });
+    compareDialog.addEventListener("close",unlockPageIfPossible);
+    updateComparison();
 }
 
 catalogSearch?.addEventListener("input", () => {
@@ -978,6 +1196,11 @@ clearFilters?.addEventListener("click", () => {
 
     if (categoryFilter) categoryFilter.value = "";
     if (letterFilter) letterFilter.value = "";
+    if (budgetCap) budgetCap.value = "";
+    if (sortMenu) sortMenu.value = "featured";
+    sortCatalog();
+    onlyFavorites = false;
+    $("#favoritosOnly")?.setAttribute("aria-pressed", "false");
 
     $$(".category-card").forEach(card => {
         card.classList.remove("active");
@@ -1025,8 +1248,7 @@ function applyGridColumns(columns) {
     selectedGridColumns = columns;
 
     $$(".products-grid").forEach(grid => {
-        grid.style.gridTemplateColumns =
-            `repeat(${columns}, minmax(0, 1fr))`;
+        grid.style.setProperty("--requested-columns", columns);
     });
 
     $$(".grid-option").forEach(button => {
@@ -1065,7 +1287,7 @@ function openHistory() {
         ? purchaseHistory.map(purchase => `
             <div class="history-item">
                 <div>
-                    <h3>Compra #${purchase.id}</h3>
+                    <h3>Resumo #${escapeHTML(purchase.id)}</h3>
                     <p>${new Date(purchase.date).toLocaleString("pt-BR")}</p>
                     <p>${purchase.items.length} tipo(s) de produto</p>
                 </div>
@@ -1075,12 +1297,12 @@ function openHistory() {
         `).join("")
         : `
             <div class="empty-state">
-                <h3>Nenhuma compra registrada</h3>
-                <p>Suas compras concluídas aparecerão aqui.</p>
+                <h3>Nenhum resumo salvo</h3>
+                <p>Os resumos salvos neste navegador aparecem aqui.</p>
             </div>
         `;
 
-    openInformationPanel("Histórico de compras", historyHTML);
+    openInformationPanel("Resumos de compra", historyHTML);
 }
 
 
@@ -1096,7 +1318,7 @@ function openPrePurchases() {
             <div class="pre-purchase-item">
                 <div>
                     <h3>${escapeHTML(item.name)}</h3>
-                    <p>${formatPrice(item.price)}</p>
+                    <p>${Math.max(1, Number(item.quantity) || 1)} un. · ${formatPrice(item.price)} por unidade</p>
                 </div>
 
                 <button
@@ -1106,15 +1328,20 @@ function openPrePurchases() {
                     Adicionar
                 </button>
             </div>
-        `).join("")
+        `).join("") + `<button type="button" id="restoreShoppingList" class="checkout-button">Adicionar toda a lista à sacola</button>`
         : `
             <div class="empty-state">
-                <h3>Nenhuma pré-compra salva</h3>
-                <p>Você poderá organizar produtos para suas próximas compras aqui.</p>
+                <h3>Nenhuma lista salva</h3>
+                <p>Na sua sacola, toque em Salvar como lista para guardar os produtos neste navegador.</p>
             </div>
         `;
 
-    openInformationPanel("Minhas pré-compras", content);
+    openInformationPanel("Listas salvas", content);
+    $("#restoreShoppingList")?.addEventListener("click", () => {
+        for (const item of prePurchases) addToCart(item, item.quantity);
+        closeInformationPanel();
+        openCart();
+    });
 }
 
 function openInformationPanel(title, content) {
@@ -1135,6 +1362,9 @@ function openInformationPanel(title, content) {
         overlay.addEventListener("click", closeInformationPanel);
     }
 
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", title);
     panel.innerHTML = `
         <div class="panel-header">
             <h2>${escapeHTML(title)}</h2>
@@ -1146,6 +1376,8 @@ function openInformationPanel(title, content) {
         </div>
     `;
 
+    rememberFocus(panel);
+    panel.inert = false;
     panel.classList.add("open");
     overlay.classList.add("show");
 
@@ -1155,6 +1387,7 @@ function openInformationPanel(title, content) {
         "click",
         closeInformationPanel
     );
+    $("#closeInformationPanel")?.focus({ preventScroll: true });
 
     panel.querySelectorAll("[data-prepurchase-add]").forEach(button => {
         button.addEventListener("click", () => {
@@ -1164,14 +1397,18 @@ function openInformationPanel(title, content) {
 
             if (!item) return;
 
-            addToCart(item);
+            addToCart(item, item.quantity);
             closeInformationPanel();
         });
     });
 }
 
 function closeInformationPanel() {
-    $("#informationPanel")?.classList.remove("open");
+    const panel = $("#informationPanel");
+    const wasOpen = panel?.classList.contains("open");
+    panel?.classList.remove("open");
+    if (panel) panel.inert = true;
+    if (wasOpen) restoreFocus(panel);
     $("#informationOverlay")?.classList.remove("show");
 
     unlockPageIfPossible();
@@ -1305,7 +1542,24 @@ $$(".main-navigation a").forEach(link => {
    27. TECLADO — ESCAPE
 ========================================================= */
 
+document.addEventListener("click", event => {
+    const link = event.target.closest('a[href="#ofertas"], a[href="#mais-vendidos"], a[href="#mais-opcoes"]');
+    const group = link && document.querySelector(link.hash);
+    if (group?.hidden) clearFilters?.click();
+});
+
 document.addEventListener("keydown", event => {
+    if (reviewDialog?.open) return;
+    if (event.key === "Tab") {
+        const openPanel = $(".market-panel.open, .cart-panel.open, .product-details-panel.open, .market-menu-panel.open");
+        if (openPanel) {
+            const items = $$("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled])", openPanel).filter(x => x.getClientRects().length);
+            if (!items.length) return;
+            const [first, last] = [items[0], items.at(-1)];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+    }
     if (event.key === "Escape") {
         closeCart();
         closeDetailsPanel();
@@ -1320,16 +1574,56 @@ document.addEventListener("keydown", event => {
 ========================================================= */
 
 function initializeMarket() {
+    if (!document.querySelector(".product-catalog")) return;
+    document.addEventListener("error", event => {
+        const img = event.target;
+        if (!(img instanceof HTMLImageElement) || img.dataset.fallback) return;
+        if (!img.closest(".product-card, .cart-item, .details-image-container")) return;
+        img.dataset.fallback = "1";
+        const category = img.closest(".product-card")?.dataset.category ||
+            (img.closest(".details-image-container") ? $("#detailsCategory")?.textContent :
+             Object.values(cart).find(item => item.id === img.closest(".cart-item")?.dataset.id)?.category);
+        const kind = normalizeSearch(category);
+        const allowed = ["hortifruti","acougue","laticinios","padaria","mercearia","bebidas","limpeza","higiene"];
+        if (allowed.includes(kind)) {
+            img.src = `produto-ilustracao-${kind}.svg`;
+            img.alt = `Ilustração da categoria ${category}`;
+        } else {
+            img.src = "produto-sem-foto.svg";
+            img.alt = "Imagem indisponível";
+        }
+    }, true);
     createCartPanel();
 
     updateFavoriteButtons();
     updateCartCount();
     renderCart();
+    installComparison();
     filterProducts();
 
+    if (demoApi) {
+        fetch("api/catalogo", { signal: AbortSignal.timeout(5000) })
+            .then(response => response.ok ? response.json() : Promise.reject())
+            .then(data => {
+                serverCatalog = new Map(data.products.map(product => [product.id, product]));
+                for (const card of getAllProductCards()) {
+                    const product = getProductData(card);
+                    const price = $(".product-price", card);
+                    if (price && serverCatalog.has(product.id)) price.textContent = formatPrice(product.price);
+                    if (cart[product.id]) cart[product.id].price = product.price;
+                }
+                renderCart();
+                if (sortMenu?.value !== "featured") sortCatalog();
+                filterProducts();
+            })
+            .catch(() => console.warn("Catálogo local não carregou; mantendo a vitrine estática."));
+    }
     initializeRevealAnimations();
     updateSectionTracker();
 
+    if (new URLSearchParams(location.search).get("sacola") === "1") {
+        openCart();
+    }
     if (catalogFilters) {
         const hidden = catalogFilters.hidden;
 

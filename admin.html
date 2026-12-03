@@ -18,20 +18,12 @@
         <span class="brand-copy"><strong>MERCADO CONFIANÇA</strong><small>PAINEL ADMINISTRATIVO</small></span>
       </a>
       <div class="login-heading">
-        <span class="eyebrow">ÁREA RESTRITA</span>
-        <h1>Bem-vindo de volta.</h1>
-        <p>Acesse a gestão do seu mercado em um só lugar.</p>
+        <span class="eyebrow">DEMONSTRAÇÃO LOCAL</span>
+        <h1>Gestão do mercado</h1>
+        <p>Explore a interface de produtos, estoque e vendas com exemplos.</p>
       </div>
-      <form id="loginForm" class="login-form">
-        <label for="loginEmail">E-mail administrativo</label>
-        <input id="loginEmail" type="email" autocomplete="username" placeholder="admin@mercadoconfianca.com.br" required>
-        <label for="loginPassword">Senha</label>
-        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Sua senha" required>
-        <button class="button button-primary button-full" type="submit">Entrar no painel <span aria-hidden="true">→</span></button>
-      </form>
-      <div class="login-divider"><span>ou</span></div>
-      <button type="button" class="button button-outline button-full" id="demoAccess">Acessar demonstração</button>
-      <p class="security-note"><strong>Importante:</strong> o login real precisa ser conectado a um servidor. Esta versão é um protótipo local e não protege dados por senha.</p>
+      <button type="button" class="button button-primary button-full" id="demoAccess">Acessar demonstração</button>
+      <p class="security-note"><strong>Dados fictícios:</strong> este painel usa apenas dados deste navegador e não está conectado aos pedidos nem ao estoque de produção. Não insira dados reais.</p>
       <a class="back-link" href="index.html">← Voltar à loja</a>
     </div>
   </section>
@@ -41,7 +33,7 @@
       <div class="sidebar-top">
         <a class="brand" href="index.html">
           <span class="brand-mark">C</span>
-          <span class="brand-copy"><strong>MERCADO CONFIANÇA</strong><small>SMART MARKET</small></span>
+          <span class="brand-copy"><strong>MERCADO CONFIANÇA</strong><small>LUGAR CERTO</small></span>
         </a>
         <button class="icon-button sidebar-close" id="closeSidebar" type="button" aria-label="Fechar menu">×</button>
       </div>
@@ -89,6 +81,11 @@
       <section class="view is-visible" id="view-overview" data-page="overview">
         <div class="page-intro"><div><span class="eyebrow">RESUMO DO NEGÓCIO</span><h2>Visão geral do mercado</h2><p>Acompanhe os principais números e identifique onde agir.</p></div><label class="period-control">Período <select id="periodFilter"><option value="30">Últimos 30 dias</option><option value="7">Últimos 7 dias</option><option value="90">Últimos 90 dias</option></select></label></div>
 
+        <nav class="admin-shortcuts" aria-label="Ações rápidas do painel">
+          <button type="button" data-go="products"><svg class="admin-icon" aria-hidden="true"><use href="icones.svg#tag"></use></svg><span><strong>Ver produtos</strong><small>Catálogo e preços</small></span></button>
+          <button type="button" data-go="inventory"><svg class="admin-icon" aria-hidden="true"><use href="icones.svg#pantry"></use></svg><span><strong>Revisar estoque</strong><small>Reposição e validade</small></span></button>
+          <button type="button" data-go="reports"><svg class="admin-icon" aria-hidden="true"><use href="icones.svg#plan"></use></svg><span><strong>Abrir relatórios</strong><small>Indicadores de exemplo</small></span></button>
+        </nav>
         <div class="kpi-grid">
           <article class="kpi-card"><div class="kpi-top"><span>Faturamento bruto</span><span class="kpi-icon green">R$</span></div><strong id="kpiRevenue">R$ 48.320,00</strong><small class="kpi-foot"><span class="positive">↑ 8,4%</span> vs. período anterior</small></article>
           <article class="kpi-card"><div class="kpi-top"><span>Margem de contribuição</span><span class="kpi-icon blue">％</span></div><strong id="kpiContribution">R$ 12.563,20</strong><small class="kpi-foot">Estimativa antes dos custos fixos</small></article>

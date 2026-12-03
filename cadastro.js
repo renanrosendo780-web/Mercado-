@@ -100,15 +100,16 @@ formulario.addEventListener("submit", function (evento) {
 
     }
 
-    // Exibe uma mensagem de demonstração
-    alert(
-        "Cadastro validado com sucesso!\n\n" +
-        "A próxima etapa será conectar o formulário " +
-        "ao banco de dados."
-    );
+    const status = document.getElementById("cadastroStatus");
+    if (status) {
+        status.textContent = "Formulário de teste validado. Nenhum dado foi enviado ou salvo.";
+        status.hidden = false;
+    }
 
     // Limpa os campos
     formulario.reset();
 
 });
 
+
+document.getElementById("cadastroSubmit").disabled = false;

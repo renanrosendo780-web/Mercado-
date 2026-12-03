@@ -541,3 +541,6 @@ a {
     }
 
 }
+
+/* Evita que dados reais sejam usados em um formulário de protótipo. */
+.demo-notice { margin: 0 0 16px; padding: 10px 14px; border: 1px solid #dec999; border-radius: 8px; background: #fbf2da; color: #674b18; }

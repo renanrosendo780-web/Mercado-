@@ -11,7 +11,7 @@
        1. CONFIGURAÇÕES
     ===================================================== */
 
-    const STORAGE_KEY = "mercadoConfiancaDespensa_v1";
+    const STORAGE_KEY = "mc_PREVIEW60_mercadoConfiancaDespensa_v1";
     const EXPIRING_DAYS = 15;
 
     const $ = (id) => document.getElementById(id);
@@ -60,6 +60,7 @@
     ===================================================== */
 
     let pantry = loadPantry();
+    const downloadList = $("pantryDownloadList");
 
     function loadPantry() {
         try {
@@ -291,55 +292,21 @@
        8. ENCONTRAR PRODUTO NO CATÁLOGO
     ===================================================== */
 
-    function findCatalogProduct(name) {
-        const cards = document.querySelectorAll(".product-card");
-
-        const normalizedName = name.trim().toLowerCase();
-
-        for (const card of cards) {
-            const productName =
-                card.dataset.name?.trim().toLowerCase();
-
-            if (productName === normalizedName) {
-                return {
-                    name: card.dataset.name,
-                    category: card.dataset.category || "Outros",
-                    price: Number(card.dataset.price) || 0,
-                    image: card.dataset.image || "",
-                    description: card.dataset.description || ""
-                };
-            }
-        }
-
-        return null;
+    const catalog = window.MERCADO_CATALOGO || [];
+    function normalizeCatalogName(name) {
+        return String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("pt-BR");
     }
-
-    /* =====================================================
-       9. SUGESTÕES DO CATÁLOGO
-    ===================================================== */
-
+    function findCatalogProduct(name) {
+        const target = normalizeCatalogName(name);
+        return catalog.find(product => normalizeCatalogName(product.name) === target) || null;
+    }
     if (elements.catalog) {
-        const cards = document.querySelectorAll(".product-card");
-
-        const names = new Set();
-
-        cards.forEach((card) => {
-            const name = card.dataset.name;
-
-            if (name) {
-                names.add(name);
-            }
-        });
-
-        elements.catalog.innerHTML = "";
-
-        names.forEach((name) => {
+        const names = Array.from(new Set(catalog.map(item => item.name))).sort((a,b) => a.localeCompare(b,"pt-BR"));
+        elements.catalog.replaceChildren(...names.map(name => {
             const option = document.createElement("option");
-
             option.value = name;
-
-            elements.catalog.appendChild(option);
-        });
+            return option;
+        }));
     }
 
     if (elements.name) {
@@ -623,18 +590,11 @@
             return product.needsPurchase;
         });
 
-        if (shoppingProducts.length === 0) {
-            elements.shoppingItems.textContent =
-                "Nenhum produto na lista de compras.";
-        } else {
-            elements.shoppingItems.textContent =
-                shoppingProducts.map((product) => {
-                    return (
-                        `${product.name} (${formatQuantity(product.quantity)} ${product.unit})`
-                    );
-                }).join(" • ");
-        }
+        elements.shoppingItems.textContent = String(shoppingProducts.length);
+        const label = $("pantryShoppingLabel");
+        if (label) label.textContent = shoppingProducts.length === 1 ? "produto para comprar" : "produtos para comprar";
 
+        if (downloadList) downloadList.disabled = shoppingProducts.length === 0;
         if (elements.shoppingButton) {
             elements.shoppingButton.disabled =
                 shoppingProducts.length === 0;
@@ -644,6 +604,13 @@
     /* =====================================================
        16. ADICIONAR AO CARRINHO DO MERCADO
     ===================================================== */
+
+    downloadList?.addEventListener("click", () => {
+        const products = pantry.filter(item => item.needsPurchase);
+        if (!products.length || typeof window.saveMarketTextList !== "function") return;
+        window.saveMarketTextList("lista-despensa-confianca.txt","Reposição da despensa",
+            products.map(item => `• ${item.name}`));
+    });
 
     function sendToCart() {
         const shoppingProducts = pantry.filter((product) => {
@@ -673,13 +640,10 @@
                 return;
             }
 
-            window.addToCart({
-                name: catalogProduct.name,
-                price: catalogProduct.price,
-                image: catalogProduct.image,
-                category: catalogProduct.category,
-                description: catalogProduct.description
-            }, 1);
+            if (!window.addToCart(catalogProduct, 1)) {
+                notFound.push(product.name);
+                return;
+            }
 
             added++;
 

@@ -11,8 +11,17 @@
     <meta name="theme-color" content="#071a32">
 
     <link rel="stylesheet" href="iamercado.css">
+    <link rel="stylesheet" href="paginas.css">
 </head>
 <body>
+<nav class="market-page-bar" aria-label="Navegação da loja">
+    <a class="page-brand" href="index.html"><b aria-hidden="true">C</b><span>Mercado Confiança<small>LUGAR CERTO</small></span></a>
+    <div class="market-page-links">
+      <a href="iamercado.html" aria-current="page">Planejador</a>
+      <a href="dispensa.html">Despensa</a>
+      <a href="index.html?sacola=1" aria-label="Abrir minha sacola">Sacola</a>
+    </div>
+</nav>
 <!-- =========================================
      COMPRA INTELIGENTE — MERCADO CONFIANÇA
 ========================================= -->
@@ -654,12 +663,12 @@
             <h4>Você pode economizar mais</h4>
         </div>
 
-        <span class="ci-economy-icon">↘</span>
+        <span class="ci-economy-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 7 7 7 3-3 6 6m-6 0h6v-6"/></svg></span>
 
     </div>
 
     <p class="ci-section-description">
-        Confira alternativas que podem reduzir o valor da sua compra.
+        Compare opções do mesmo produto. Confira o tamanho da embalagem antes de trocar.
     </p>
 
     <div id="ciEconomySuggestions">
@@ -821,6 +830,7 @@
     Salvar lista
 
 </button>
+                        <button type="button" id="ciDownloadList" class="ci-secondary-button" disabled>Baixar lista</button>
                         <button
                             type="button"
                             class="ci-cart-button"
@@ -976,6 +986,10 @@
 <!-- =========================================
      FIM — COMPRA INTELIGENTE
 ========================================= -->
+<script src="runtime.js"></script>
+<script src="catalogo.js"></script>
+<script src="script.js"></script>
+<script src="lista-download.js"></script>
 <script src="iamercado.js"></script>
-<</body>
+</body>
 </html>

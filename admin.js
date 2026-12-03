@@ -8,9 +8,9 @@
  */
 
 const STORAGE = {
-  products: 'mc_admin_products_v1',
-  suppliers: 'mc_admin_suppliers_v1',
-  movements: 'mc_admin_movements_v1'
+  products: 'mc_PREVIEW60_admin_products_v1',
+  suppliers: 'mc_PREVIEW60_admin_suppliers_v1',
+  movements: 'mc_PREVIEW60_admin_movements_v1'
 };
 
 const demoProducts = [

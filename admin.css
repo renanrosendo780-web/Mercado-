@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
   --navy: #071a32;
@@ -339,3 +338,10 @@ td strong { color: #293a51; font-size: 10px; }
 .field input:disabled { color:#8491a1; background:#f2f5f7; cursor:not-allowed; }
 
 .movement-panel { margin-top:15px; }
+/* Atalhos de gestão e legibilidade na demonstração. */
+.admin-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.admin-shortcuts button{display:flex;align-items:center;gap:10px;padding:11px 12px;min-height:64px;text-align:left;border:1px solid #ccdfd6;background:#f5fbf7;border-radius:10px;color:#103e34}
+.admin-shortcuts button:hover{border-color:#75aa94;background:#e8f6ec}
+.admin-shortcuts small{display:block;font-size:11px;margin-top:3px;color:#4f6e61}
+.admin-icon{fill:none;stroke:currentColor;stroke-width:1.5;flex:none;width:26px;height:26px;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:590px){.admin-shortcuts{grid-template-columns:1fr;gap:7px}.admin-shortcuts button{min-height:48px}}

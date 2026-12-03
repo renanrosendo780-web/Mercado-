@@ -11,9 +11,12 @@
     <meta name="theme-color" content="#071a32">
 
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="loja.css">
 </head>
 
 <body>
+    <aside class="mc-public-preview" aria-label="Aviso da prévia"><strong>Mercado Confiança • Versão de demonstração</strong><span>Produtos e preços de demonstração. Não aceita pedidos nem pagamentos.</span></aside>
+    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
     <!-- =========================================
          CABEÇALHO
@@ -29,13 +32,13 @@
                 <span class="logo-text">
                     MERCADO
                     <strong>CONFIANÇA</strong>
-                    <small>SMART MARKET</small>
+                    <small>LUGAR CERTO</small>
                 </span>
             </a>
 
             <div class="header-actions">
 
-                <button type="button" class="menu-button" id="openMarketMenu"
+                <button type="button" class="menu-button" id="openMarketMenu" aria-expanded="false"
                     aria-label="Abrir menu" aria-controls="marketMenuPanel">
 
                     <span></span>
@@ -49,19 +52,19 @@
                     <input
                         type="search"
                         id="searchInput"
-                        placeholder="O que você está procurando?"
+                        placeholder="Busque arroz, frutas, limpeza…"
                         aria-label="Pesquisar produtos"
                     >
 
                     <button type="submit" aria-label="Pesquisar">
-                        🔎
+                        <svg class="mc-icon" aria-hidden="true" focusable="false"><use href="icones.svg#search"></use></svg>
                     </button>
 
                 </form>
 
-                <button type="button" class="cart-button" id="openCart">
-                    🛒
-                    <span>Minha sacola</span>
+                <button type="button" class="cart-button" id="openCart" aria-label="Minha sacola" aria-haspopup="dialog">
+                    <svg class="mc-icon" aria-hidden="true" focusable="false"><use href="icones.svg#basket"></use></svg>
+                    <span class="cart-label">Minha sacola</span><span class="cart-count" aria-hidden="true">0</span>
                 </button>
 
             </div>
@@ -75,7 +78,7 @@
          NAVEGAÇÃO PRINCIPAL
     ========================================== -->
 
-    <nav class="main-navigation sticky-navigation">
+    <nav class="main-navigation sticky-navigation" aria-label="Navegação principal">
 
         <div class="navigation-container">
 
@@ -83,9 +86,9 @@
             <a href="#categorias">Categorias</a>
             <a href="#ofertas">Ofertas</a>
             <a href="#mais-vendidos">Mais vendidos</a>
-          <a href="#compra-inteligente">Compra inteligente</a>
-                    Compra inteligente
-               <a href="#minha-dispensa">Minha dispensa</a>
+            <a href="#produtos">Catálogo</a>
+            <a href="#compra-inteligente">Compra inteligente</a>
+               <a href="#despensa">Minha despensa</a>
             <a href="#sobre">Sobre nós</a>
 
         </div>
@@ -97,9 +100,9 @@
          MENU LATERAL
     ========================================== -->
 
-    <div class="market-menu-overlay" id="marketMenuOverlay"></div>
+    <div class="market-menu-overlay" id="marketMenuOverlay" aria-hidden="true"></div>
 
-    <aside class="market-menu-panel" id="marketMenuPanel">
+    <aside class="market-menu-panel" id="marketMenuPanel" inert role="dialog" aria-modal="true" aria-label="Menu do mercado">
 
         <div class="market-menu-header">
 
@@ -109,7 +112,7 @@
                 <span class="logo-text">
                     MERCADO
                     <strong>CONFIANÇA</strong>
-                    <small>SMART MARKET</small>
+                    <small>LUGAR CERTO</small>
                 </span>
             </a>
 
@@ -164,7 +167,7 @@
 
             <button type="button" class="market-menu-item" id="menuPurchaseHistory">
                 📋
-                <span>Histórico de compras</span>
+                <span>Resumos de compra</span>
             </button>
 
             <button type="button" class="market-menu-item" id="menuPrePurchases">
@@ -193,7 +196,7 @@
          CONTEÚDO PRINCIPAL
     ========================================== -->
 
-    <main>
+    <main id="conteudo">
 
 
         <!-- =====================================
@@ -209,22 +212,21 @@
                 </span>
 
                 <h1>
-                    Comprar bem ficou
-                    <span>mais inteligente.</span>
+                    Sua compra de mercado,
+                    <span>sem complicação.</span>
                 </h1>
                 <p>
                     Encontre produtos, aproveite ofertas e organize
                     suas compras de maneira simples, prática e econômica.
                 </p>
-<br>
                 <div class="hero-actions">
 
-                    <a href="#ofertas" class="primary-button">
-                        Ver ofertas
+                    <a href="#produtos" class="primary-button">
+                        Explorar catálogo
                     </a>
 
-                    <a href="#compra-inteligente" class="secondary-button">
-                        Conhecer soluções
+                    <a href="#ofertas" class="secondary-button">
+                        Ver ofertas
                     </a>
 
                 </div>
@@ -233,7 +235,7 @@
 
                     <span>✓ Economia</span>
                     <span>✓ Praticidade</span>
-                    <span>✓ Compra inteligente</span>
+                    <span>✓ Organize sua lista</span>
 
                 </div>
 
@@ -246,6 +248,15 @@
              CATEGORIAS
         ====================================== -->
 
+        <section class="store-shortcuts section-container" aria-labelledby="shortcutsTitle">
+          <div class="shortcut-intro"><span class="section-tag">ATENDIMENTO DIGITAL</span><h2 id="shortcutsTitle">Sua compra, do seu jeito</h2></div>
+          <div class="shortcut-grid">
+            <a href="#ofertas"><svg class="mc-icon" aria-hidden="true" focusable="false"><use href="icones.svg#tag"></use></svg><span><strong>Ofertas</strong><small>Confira as opções em destaque</small></span><span aria-hidden="true">→</span></a>
+            <a href="iamercado.html"><svg class="mc-icon" aria-hidden="true" focusable="false"><use href="icones.svg#plan"></use></svg><span><strong>Planejar compra</strong><small>Monte uma lista por orçamento</small></span><span aria-hidden="true">→</span></a>
+            <a href="dispensa.html"><svg class="mc-icon" aria-hidden="true" focusable="false"><use href="icones.svg#pantry"></use></svg><span><strong>Minha despensa</strong><small>Veja o que precisa repor</small></span><span aria-hidden="true">→</span></a>
+            <a href="#produtos" id="shortcutFavorites"><svg class="mc-icon" aria-hidden="true" focusable="false"><use href="icones.svg#star"></use></svg><span><strong>Seus favoritos</strong><small>Reencontre o que você marcou</small></span><span aria-hidden="true">→</span></a>
+          </div>
+        </section>
         <section class="categories-section section-container" id="categorias">
 
             <div class="section-heading">
@@ -343,7 +354,7 @@
                 aria-expanded="false"
                 aria-controls="catalogFilters"
             >
-                ⚙️ Filtrar produtos
+                <svg class="mc-icon" aria-hidden="true" focusable="false"><use href="icones.svg#sliders"></use></svg> Filtrar produtos
             </button>
 
             <div class="catalog-filters" id="catalogFilters" hidden>
@@ -424,6 +435,19 @@
 
                 </div>
 
+                <div class="filter-sort">
+                    <label for="catalogSort">Ordenar produtos</label>
+                    <select id="catalogSort">
+                      <option value="featured">Em destaque</option>
+                      <option value="priceAsc">Menor preço</option>
+                      <option value="priceDesc">Maior preço</option>
+                      <option value="name">Nome de A a Z</option>
+                    </select>
+                </div>
+                <div class="filter-cap">
+                    <label for="budgetCap">Preço máximo por item</label>
+                    <input id="budgetCap" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Ex.: 25,00">
+                </div>
                 <button type="button" id="clearFilters" class="clear-filters">
                     Limpar filtros
                 </button>
@@ -436,7 +460,8 @@
                     Exibindo todos os produtos
                 </p>
 
-                <div class="grid-controls">
+                <button type="button" id="favoritosOnly" class="grid-option favorites-filter" aria-pressed="false"><svg class="mc-icon" aria-hidden="true" focusable="false"><use href="icones.svg#star"></use></svg> Favoritos</button>
+                <div class="grid-controls" aria-label="Colunas do catálogo">
 
                     <span>Visualização:</span>
 
@@ -454,6 +479,11 @@
 
                 </div>
 
+            </div>
+            <div id="catalogEmpty" class="catalog-empty" hidden>
+                <h3>Nenhum produto encontrado</h3>
+                <p>Tente outra busca ou limpe os filtros para voltar ao catálogo.</p>
+                <button type="button" id="resetEmpty" class="clear-filters">Limpar filtros</button>
             </div>
 
         </section>
@@ -493,7 +523,7 @@
 
                     <span class="discount-tag">-15%</span>
 
-                    <img src="https://images.unsplash.com/photo-1586201375761-83865001e31c?w=500" alt="Arroz tipo 1">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1586201375761-83865001e31c?w=500" alt="Arroz tipo 1">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -522,7 +552,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=500" alt="Batatas">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=500" alt="Batatas">
 
                     <div class="product-info">
                         <span class="product-category">Hortifruti</span>
@@ -551,7 +581,7 @@
 
                     <span class="discount-tag">-12%</span>
 
-                    <img src="https://images.unsplash.com/photo-1550583724-b2692b85b150?w=500" alt="Leite integral">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1550583724-b2692b85b150?w=500" alt="Leite integral">
 
                     <div class="product-info">
                         <span class="product-category">Laticínios</span>
@@ -580,7 +610,7 @@
 
                     <span class="discount-tag">-8%</span>
 
-                    <img src="https://images.unsplash.com/photo-1604503468506-a8da13d82791?w=500" alt="Frango">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1604503468506-a8da13d82791?w=500" alt="Frango">
 
                     <div class="product-info">
                         <span class="product-category">Açougue</span>
@@ -609,7 +639,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=500" alt="Bananas">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=500" alt="Bananas">
 
                     <div class="product-info">
                         <span class="product-category">Hortifruti</span>
@@ -638,7 +668,7 @@
 
                     <span class="discount-tag">-11%</span>
 
-                    <img src="https://images.unsplash.com/photo-1551462147-37885acc36f1?w=500" alt="Macarrão">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1551462147-37885acc36f1?w=500" alt="Macarrão">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -667,7 +697,7 @@
 
                     <span class="discount-tag">-13%</span>
 
-                    <img src="https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=500" alt="Óleo de cozinha">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=500" alt="Óleo de cozinha">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -696,7 +726,7 @@
 
                     <span class="discount-tag">-9%</span>
 
-                    <img src="https://images.unsplash.com/photo-1581441363689-1f3c3c414635?w=500" alt="Açúcar">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1581441363689-1f3c3c414635?w=500" alt="Açúcar">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -725,7 +755,7 @@
 
                     <span class="discount-tag">-12%</span>
 
-                    <img src="https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=500" alt="Café">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=500" alt="Café">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -754,7 +784,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=500" alt="Pão">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1509440159596-0249088772ff?w=500" alt="Pão">
 
                     <div class="product-info">
                         <span class="product-category">Padaria</span>
@@ -783,7 +813,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=500" alt="Queijo">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=500" alt="Queijo">
 
                     <div class="product-info">
                         <span class="product-category">Laticínios</span>
@@ -812,7 +842,7 @@
 
                     <span class="discount-tag">-15%</span>
 
-                    <img src="https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=500" alt="Tomates">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=500" alt="Tomates">
 
                     <div class="product-info">
                         <span class="product-category">Hortifruti</span>
@@ -841,7 +871,7 @@
 
                     <span class="discount-tag">-12%</span>
 
-                    <img src="https://images.unsplash.com/photo-1585421514738-01798e348b17?w=500" alt="Detergente">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1585421514738-01798e348b17?w=500" alt="Detergente">
 
                     <div class="product-info">
                         <span class="product-category">Limpeza</span>
@@ -870,7 +900,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?w=500" alt="Sabonete">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?w=500" alt="Sabonete">
 
                     <div class="product-info">
                         <span class="product-category">Higiene</span>
@@ -899,7 +929,7 @@
 
                     <span class="discount-tag">-11%</span>
 
-                    <img src="https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=500" alt="Suco de laranja">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=500" alt="Suco de laranja">
 
                     <div class="product-info">
                         <span class="product-category">Bebidas</span>
@@ -928,7 +958,7 @@
 
                     <span class="discount-tag">-8%</span>
 
-                    <img src="https://images.unsplash.com/photo-1629203851122-3726ecdf080e?w=500" alt="Refrigerante">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1629203851122-3726ecdf080e?w=500" alt="Refrigerante">
 
                     <div class="product-info">
                         <span class="product-category">Bebidas</span>
@@ -957,7 +987,7 @@
 
                     <span class="discount-tag">-9%</span>
 
-                    <img src="https://images.unsplash.com/photo-1506976785307-8732e854ad03?w=500" alt="Ovos">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1506976785307-8732e854ad03?w=500" alt="Ovos">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -986,7 +1016,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=500" alt="Maçãs">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=500" alt="Maçãs">
 
                     <div class="product-info">
                         <span class="product-category">Hortifruti</span>
@@ -1015,7 +1045,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1585421514738-01798e348b17?w=500" alt="Produto de limpeza">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1585421514738-01798e348b17?w=500" alt="Produto de limpeza">
 
                     <div class="product-info">
                         <span class="product-category">Limpeza</span>
@@ -1044,7 +1074,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1488477181946-6428a0291777?w=500" alt="Iogurte">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1488477181946-6428a0291777?w=500" alt="Iogurte">
 
                     <div class="product-info">
                         <span class="product-category">Laticínios</span>
@@ -1100,7 +1130,7 @@
 
                     <span class="discount-tag">-8%</span>
 
-                    <img src="https://images.unsplash.com/photo-1586201375761-83865001e31c?w=500" alt="Arroz tipo 1">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1586201375761-83865001e31c?w=500" alt="Arroz tipo 1">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -1129,7 +1159,7 @@
 
                     <span class="discount-tag">-8%</span>
 
-                    <img src="https://images.unsplash.com/photo-1550583724-b2692b85b150?w=500" alt="Leite integral">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1550583724-b2692b85b150?w=500" alt="Leite integral">
 
                     <div class="product-info">
                         <span class="product-category">Laticínios</span>
@@ -1158,7 +1188,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1515543904379-3d757afe72e4?w=500" alt="Feijão">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1515543904379-3d757afe72e4?w=500" alt="Feijão">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -1187,7 +1217,7 @@
 
                     <span class="discount-tag">-7%</span>
 
-                    <img src="https://images.unsplash.com/photo-1581441363689-1f3c3c414635?w=500" alt="Açúcar">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1581441363689-1f3c3c414635?w=500" alt="Açúcar">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -1216,7 +1246,7 @@
 
                     <span class="discount-tag">-9%</span>
 
-                    <img src="https://images.unsplash.com/photo-1627485937980-221c88ac04f9?w=500" alt="Farinha de trigo">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1627485937980-221c88ac04f9?w=500" alt="Farinha de trigo">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -1245,7 +1275,7 @@
 
                     <span class="discount-tag">-8%</span>
 
-                    <img src="https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?w=500" alt="Manteiga">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?w=500" alt="Manteiga">
 
                     <div class="product-info">
                         <span class="product-category">Laticínios</span>
@@ -1274,7 +1304,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1445282768818-728615cc910a?w=500" alt="Cenouras">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1445282768818-728615cc910a?w=500" alt="Cenouras">
 
                     <div class="product-info">
                         <span class="product-category">Hortifruti</span>
@@ -1303,7 +1333,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?w=500" alt="Alface">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?w=500" alt="Alface">
 
                     <div class="product-info">
                         <span class="product-category">Hortifruti</span>
@@ -1332,7 +1362,7 @@
 
                     <span class="discount-tag">-8%</span>
 
-                    <img src="https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=500" alt="Carne moída">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=500" alt="Carne moída">
 
                     <div class="product-info">
                         <span class="product-category">Açougue</span>
@@ -1361,7 +1391,7 @@
 
                     <span class="discount-tag">-9%</span>
 
-                    <img src="https://images.unsplash.com/photo-1604503468506-a8da13d82791?w=500" alt="Peito de frango">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1604503468506-a8da13d82791?w=500" alt="Peito de frango">
 
                     <div class="product-info">
                         <span class="product-category">Açougue</span>
@@ -1390,7 +1420,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=500" alt="Presunto">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=500" alt="Presunto">
 
                     <div class="product-info">
                         <span class="product-category">Laticínios</span>
@@ -1419,7 +1449,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=500" alt="Biscoito">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=500" alt="Biscoito">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -1448,7 +1478,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?w=500" alt="Sabonete">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?w=500" alt="Sabonete">
 
                     <div class="product-info">
                         <span class="product-category">Higiene</span>
@@ -1477,7 +1507,7 @@
 
                     <span class="discount-tag">-9%</span>
 
-                    <img src="https://images.unsplash.com/photo-1609840114035-3c981b782dfe?w=500" alt="Creme dental">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1609840114035-3c981b782dfe?w=500" alt="Creme dental">
 
                     <div class="product-info">
                         <span class="product-category">Higiene</span>
@@ -1506,7 +1536,7 @@
 
                     <span class="discount-tag">-11%</span>
 
-                    <img src="https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=500" alt="Suco de laranja">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=500" alt="Suco de laranja">
 
                     <div class="product-info">
                         <span class="product-category">Bebidas</span>
@@ -1535,7 +1565,7 @@
 
                     <span class="discount-tag">-8%</span>
 
-                    <img src="https://images.unsplash.com/photo-1629203851122-3726ecdf080e?w=500" alt="Refrigerante">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1629203851122-3726ecdf080e?w=500" alt="Refrigerante">
 
                     <div class="product-info">
                         <span class="product-category">Bebidas</span>
@@ -1564,7 +1594,7 @@
 
                     <span class="discount-tag">-9%</span>
 
-                    <img src="https://images.unsplash.com/photo-1506976785307-8732e854ad03?w=500" alt="Ovos">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1506976785307-8732e854ad03?w=500" alt="Ovos">
 
                     <div class="product-info">
                         <span class="product-category">Mercearia</span>
@@ -1593,7 +1623,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=500" alt="Maçãs">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=500" alt="Maçãs">
 
                     <div class="product-info">
                         <span class="product-category">Hortifruti</span>
@@ -1622,7 +1652,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1585421514738-01798e348b17?w=500" alt="Água sanitária">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1585421514738-01798e348b17?w=500" alt="Água sanitária">
 
                     <div class="product-info">
                         <span class="product-category">Limpeza</span>
@@ -1651,7 +1681,7 @@
 
                     <span class="discount-tag">-10%</span>
 
-                    <img src="https://images.unsplash.com/photo-1488477181946-6428a0291777?w=500" alt="Iogurte">
+                    <img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1488477181946-6428a0291777?w=500" alt="Iogurte">
 
                     <div class="product-info">
                         <span class="product-category">Laticínios</span>
@@ -1670,6 +1700,475 @@
 
             </div>
 
+        </section>
+
+
+        <section class="best-sellers section-container product-section" id="mais-opcoes" aria-labelledby="mais-opcoes-titulo">
+            <div class="section-heading">
+                <div>
+                    <span class="section-tag">CATÁLOGO DEMONSTRATIVO</span>
+                    <h2 id="mais-opcoes-titulo">Mais opções para comparar</h2>
+                    <p>Encontre tamanhos e tipos diferentes. Os preços são de exemplo e as imagens são ilustrativas.</p>
+                </div>
+            </div>
+            <div class="products-grid">
+
+                <article class="product-card"
+                    data-name="Arroz tipo 1 1kg"
+                    data-category="Mercearia"
+                    data-price="6.40"
+                    data-description="Arroz branco tipo 1, em pacote de 1 kg. Ilustração da categoria."
+                    data-image="produto-ilustracao-mercearia.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-mercearia.svg" alt="Ilustração da categoria Mercearia">
+                    <div class="product-info">
+                        <span class="product-category">Mercearia</span>
+                        <h3>Arroz tipo 1 1kg</h3>
+                        <p class="product-price">R$ 6,40</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Arroz tipo 1 2kg"
+                    data-category="Mercearia"
+                    data-price="11.70"
+                    data-description="Arroz branco tipo 1, em pacote de 2 kg. Ilustração da categoria."
+                    data-image="produto-ilustracao-mercearia.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-mercearia.svg" alt="Ilustração da categoria Mercearia">
+                    <div class="product-info">
+                        <span class="product-category">Mercearia</span>
+                        <h3>Arroz tipo 1 2kg</h3>
+                        <p class="product-price">R$ 11,70</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Café tradicional 250g"
+                    data-category="Mercearia"
+                    data-price="10.90"
+                    data-description="Café tradicional torrado e moído, pacote de 250 g. Ilustração da categoria."
+                    data-image="produto-ilustracao-mercearia.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-mercearia.svg" alt="Ilustração da categoria Mercearia">
+                    <div class="product-info">
+                        <span class="product-category">Mercearia</span>
+                        <h3>Café tradicional 250g</h3>
+                        <p class="product-price">R$ 10,90</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Café tradicional 1kg"
+                    data-category="Mercearia"
+                    data-price="34.90"
+                    data-description="Café tradicional torrado e moído, pacote de 1 kg. Ilustração da categoria."
+                    data-image="produto-ilustracao-mercearia.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-mercearia.svg" alt="Ilustração da categoria Mercearia">
+                    <div class="product-info">
+                        <span class="product-category">Mercearia</span>
+                        <h3>Café tradicional 1kg</h3>
+                        <p class="product-price">R$ 34,90</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Feijão carioca 500g"
+                    data-category="Mercearia"
+                    data-price="4.90"
+                    data-description="Feijão carioca seco em pacote de 500 g. Ilustração da categoria."
+                    data-image="produto-ilustracao-mercearia.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-mercearia.svg" alt="Ilustração da categoria Mercearia">
+                    <div class="product-info">
+                        <span class="product-category">Mercearia</span>
+                        <h3>Feijão carioca 500g</h3>
+                        <p class="product-price">R$ 4,90</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Feijão preto 1kg"
+                    data-category="Mercearia"
+                    data-price="9.60"
+                    data-description="Feijão preto seco em pacote de 1 kg. Ilustração da categoria."
+                    data-image="produto-ilustracao-mercearia.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-mercearia.svg" alt="Ilustração da categoria Mercearia">
+                    <div class="product-info">
+                        <span class="product-category">Mercearia</span>
+                        <h3>Feijão preto 1kg</h3>
+                        <p class="product-price">R$ 9,60</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Leite desnatado 1L"
+                    data-category="Laticínios"
+                    data-price="5.79"
+                    data-description="Leite desnatado em caixa de 1 litro. Ilustração da categoria."
+                    data-image="produto-ilustracao-laticinios.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-laticinios.svg" alt="Ilustração da categoria Laticínios">
+                    <div class="product-info">
+                        <span class="product-category">Laticínios</span>
+                        <h3>Leite desnatado 1L</h3>
+                        <p class="product-price">R$ 5,79</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Leite integral 500ml"
+                    data-category="Laticínios"
+                    data-price="3.19"
+                    data-description="Leite integral em caixa de 500 ml. Ilustração da categoria."
+                    data-image="produto-ilustracao-laticinios.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-laticinios.svg" alt="Ilustração da categoria Laticínios">
+                    <div class="product-info">
+                        <span class="product-category">Laticínios</span>
+                        <h3>Leite integral 500ml</h3>
+                        <p class="product-price">R$ 3,19</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Iogurte natural 500g"
+                    data-category="Laticínios"
+                    data-price="8.49"
+                    data-description="Iogurte natural em pote de 500 g. Ilustração da categoria."
+                    data-image="produto-ilustracao-laticinios.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-laticinios.svg" alt="Ilustração da categoria Laticínios">
+                    <div class="product-info">
+                        <span class="product-category">Laticínios</span>
+                        <h3>Iogurte natural 500g</h3>
+                        <p class="product-price">R$ 8,49</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Banana nanica 1kg"
+                    data-category="Hortifruti"
+                    data-price="4.79"
+                    data-description="Banana nanica vendida por quilo. Ilustração da categoria."
+                    data-image="produto-ilustracao-hortifruti.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-hortifruti.svg" alt="Ilustração da categoria Hortifruti">
+                    <div class="product-info">
+                        <span class="product-category">Hortifruti</span>
+                        <h3>Banana nanica 1kg</h3>
+                        <p class="product-price">R$ 4,79</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Maçã verde 500g"
+                    data-category="Hortifruti"
+                    data-price="5.29"
+                    data-description="Maçã verde em bandeja de 500 g. Ilustração da categoria."
+                    data-image="produto-ilustracao-hortifruti.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-hortifruti.svg" alt="Ilustração da categoria Hortifruti">
+                    <div class="product-info">
+                        <span class="product-category">Hortifruti</span>
+                        <h3>Maçã verde 500g</h3>
+                        <p class="product-price">R$ 5,29</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Tomate italiano 500g"
+                    data-category="Hortifruti"
+                    data-price="3.89"
+                    data-description="Tomate italiano em embalagem de 500 g. Ilustração da categoria."
+                    data-image="produto-ilustracao-hortifruti.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-hortifruti.svg" alt="Ilustração da categoria Hortifruti">
+                    <div class="product-info">
+                        <span class="product-category">Hortifruti</span>
+                        <h3>Tomate italiano 500g</h3>
+                        <p class="product-price">R$ 3,89</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Peito de frango 500g"
+                    data-category="Açougue"
+                    data-price="10.49"
+                    data-description="Peito de frango resfriado, bandeja de 500 g. Ilustração da categoria."
+                    data-image="produto-ilustracao-acougue.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-acougue.svg" alt="Ilustração da categoria Açougue">
+                    <div class="product-info">
+                        <span class="product-category">Açougue</span>
+                        <h3>Peito de frango 500g</h3>
+                        <p class="product-price">R$ 10,49</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Carne moída 500g"
+                    data-category="Açougue"
+                    data-price="15.90"
+                    data-description="Carne bovina moída em embalagem de 500 g. Ilustração da categoria."
+                    data-image="produto-ilustracao-acougue.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-acougue.svg" alt="Ilustração da categoria Açougue">
+                    <div class="product-info">
+                        <span class="product-category">Açougue</span>
+                        <h3>Carne moída 500g</h3>
+                        <p class="product-price">R$ 15,90</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Pão de forma integral 450g"
+                    data-category="Padaria"
+                    data-price="8.49"
+                    data-description="Pão integral fatiado em embalagem de 450 g. Ilustração da categoria."
+                    data-image="produto-ilustracao-padaria.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-padaria.svg" alt="Ilustração da categoria Padaria">
+                    <div class="product-info">
+                        <span class="product-category">Padaria</span>
+                        <h3>Pão de forma integral 450g</h3>
+                        <p class="product-price">R$ 8,49</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Pão francês 6 unidades"
+                    data-category="Padaria"
+                    data-price="6.29"
+                    data-description="Pacote de pão francês com 6 unidades. Ilustração da categoria."
+                    data-image="produto-ilustracao-padaria.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-padaria.svg" alt="Ilustração da categoria Padaria">
+                    <div class="product-info">
+                        <span class="product-category">Padaria</span>
+                        <h3>Pão francês 6 unidades</h3>
+                        <p class="product-price">R$ 6,29</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Suco de laranja 500ml"
+                    data-category="Bebidas"
+                    data-price="4.69"
+                    data-description="Suco de laranja em garrafa de 500 ml. Ilustração da categoria."
+                    data-image="produto-ilustracao-bebidas.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-bebidas.svg" alt="Ilustração da categoria Bebidas">
+                    <div class="product-info">
+                        <span class="product-category">Bebidas</span>
+                        <h3>Suco de laranja 500ml</h3>
+                        <p class="product-price">R$ 4,69</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Suco de uva 1L"
+                    data-category="Bebidas"
+                    data-price="9.49"
+                    data-description="Suco de uva em garrafa de 1 litro. Ilustração da categoria."
+                    data-image="produto-ilustracao-bebidas.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-bebidas.svg" alt="Ilustração da categoria Bebidas">
+                    <div class="product-info">
+                        <span class="product-category">Bebidas</span>
+                        <h3>Suco de uva 1L</h3>
+                        <p class="product-price">R$ 9,49</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Água sem gás 1,5L"
+                    data-category="Bebidas"
+                    data-price="2.79"
+                    data-description="Água mineral sem gás em garrafa de 1,5 litro. Ilustração da categoria."
+                    data-image="produto-ilustracao-bebidas.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-bebidas.svg" alt="Ilustração da categoria Bebidas">
+                    <div class="product-info">
+                        <span class="product-category">Bebidas</span>
+                        <h3>Água sem gás 1,5L</h3>
+                        <p class="product-price">R$ 2,79</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Detergente neutro 1L"
+                    data-category="Limpeza"
+                    data-price="3.89"
+                    data-description="Detergente neutro para louça, frasco de 1 litro. Ilustração da categoria."
+                    data-image="produto-ilustracao-limpeza.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-limpeza.svg" alt="Ilustração da categoria Limpeza">
+                    <div class="product-info">
+                        <span class="product-category">Limpeza</span>
+                        <h3>Detergente neutro 1L</h3>
+                        <p class="product-price">R$ 3,89</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Detergente neutro 2L"
+                    data-category="Limpeza"
+                    data-price="6.99"
+                    data-description="Detergente neutro para louça, frasco de 2 litros. Ilustração da categoria."
+                    data-image="produto-ilustracao-limpeza.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-limpeza.svg" alt="Ilustração da categoria Limpeza">
+                    <div class="product-info">
+                        <span class="product-category">Limpeza</span>
+                        <h3>Detergente neutro 2L</h3>
+                        <p class="product-price">R$ 6,99</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Sabão líquido para roupas 1L"
+                    data-category="Limpeza"
+                    data-price="13.90"
+                    data-description="Sabão para lavar roupas em frasco de 1 litro. Ilustração da categoria."
+                    data-image="produto-ilustracao-limpeza.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-limpeza.svg" alt="Ilustração da categoria Limpeza">
+                    <div class="product-info">
+                        <span class="product-category">Limpeza</span>
+                        <h3>Sabão líquido para roupas 1L</h3>
+                        <p class="product-price">R$ 13,90</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Creme dental 150g"
+                    data-category="Higiene"
+                    data-price="6.29"
+                    data-description="Creme dental em bisnaga de 150 g. Ilustração da categoria."
+                    data-image="produto-ilustracao-higiene.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-higiene.svg" alt="Ilustração da categoria Higiene">
+                    <div class="product-info">
+                        <span class="product-category">Higiene</span>
+                        <h3>Creme dental 150g</h3>
+                        <p class="product-price">R$ 6,29</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="product-card"
+                    data-name="Sabonete 4 unidades de 90g"
+                    data-category="Higiene"
+                    data-price="8.79"
+                    data-description="Pacote com quatro sabonetes de 90 g cada. Ilustração da categoria."
+                    data-image="produto-ilustracao-higiene.svg">
+                    <img loading="lazy" decoding="async" src="produto-ilustracao-higiene.svg" alt="Ilustração da categoria Higiene">
+                    <div class="product-info">
+                        <span class="product-category">Higiene</span>
+                        <h3>Sabonete 4 unidades de 90g</h3>
+                        <p class="product-price">R$ 8,79</p>
+                        <div class="product-actions">
+                            <button type="button" class="add-cart">Adicionar</button>
+                            <button type="button" class="favorite-button" aria-label="Favoritar produto">♡</button>
+                            <button type="button" class="details-button">Detalhes</button>
+                        </div>
+                    </div>
+                </article>
+            </div>
         </section>
 
 
@@ -1881,7 +2380,7 @@
                     <span class="logo-text">
                         MERCADO
                         <strong>CONFIANÇA</strong>
-                        <small>SMART MARKET</small>
+                        <small>LUGAR CERTO</small>
                     </span>
                 </a>
 
@@ -1900,6 +2399,7 @@
                 <a href="#categorias">Categorias</a>
                 <a href="#ofertas">Ofertas</a>
                 <a href="#mais-vendidos">Mais vendidos</a>
+                <a href="#mais-opcoes">Mais opções</a>
 
             </div>
 
@@ -1948,9 +2448,9 @@
          PAINEL DE DETALHES DOS PRODUTOS
     ========================================== -->
 
-    <div class="details-overlay" id="detailsOverlay">
+    <div class="details-overlay" id="detailsOverlay" aria-hidden="true">
 
-        <div class="product-details-panel" id="productDetailsPanel">
+        <div class="product-details-panel" id="productDetailsPanel" inert role="dialog" aria-modal="true" aria-labelledby="detailsName">
 
             <div class="details-header">
 
@@ -1967,7 +2467,6 @@
                 <div class="details-image-container">
 
                     <img
-                        src=""
                         alt="Imagem do produto"
                         id="detailsImage"
                     >
@@ -1984,13 +2483,13 @@
 
                 <div class="details-quantity">
 
-                    <button type="button" id="decreaseDetailsQuantity">
+                    <button type="button" id="decreaseDetailsQuantity" aria-label="Diminuir quantidade">
                         −
                     </button>
 
-                    <span id="detailsQuantity">1</span>
+                    <span id="detailsQuantity" aria-live="polite" aria-atomic="true">1</span>
 
-                    <button type="button" id="increaseDetailsQuantity">
+                    <button type="button" id="increaseDetailsQuantity" aria-label="Aumentar quantidade">
                         +
                     </button>
 
@@ -2019,6 +2518,35 @@
          JAVASCRIPT
     ========================================== -->
 
+    <aside id="comparisonBar" class="comparison-bar" hidden aria-label="Produtos selecionados para comparação">
+        <span id="compareCount" aria-live="polite"></span>
+        <button type="button" id="resetComparison" class="review-back">Limpar</button>
+        <button type="button" id="openComparison" class="checkout-button">Comparar</button>
+    </aside>
+    <dialog id="compareDialog" class="checkout-review" aria-labelledby="compareTitle">
+        <div class="review-heading">
+            <div><p class="review-kicker">CATÁLOGO</p><h2 id="compareTitle">Comparar produtos</h2></div>
+            <form method="dialog"><button type="submit" class="review-close" aria-label="Fechar comparação">×</button></form>
+        </div>
+        <p class="review-notice">Compare o preço da embalagem. Confira o peso ou volume no nome do produto.</p>
+        <ul id="compareRows" class="review-items compare-rows"></ul>
+    </dialog>
+    <dialog id="checkoutReview" class="checkout-review" aria-labelledby="checkoutTitle">
+        <div class="review-heading">
+            <div><p class="review-kicker">SUA SACOLA</p><h2 id="checkoutTitle">Revisar pedido</h2></div>
+            <form method="dialog"><button type="submit" class="review-close" aria-label="Fechar revisão">×</button></form>
+        </div>
+        <p class="review-notice">Pagamento não integrado. Nenhum pedido será enviado à loja nesta demonstração.</p>
+        <ul id="reviewItems" class="review-items"></ul>
+        <p class="review-total"><span>Subtotal dos produtos</span><strong id="reviewTotal"></strong></p>
+        <p class="review-storage" id="reviewStorage">Salve sua lista de compras. Ela não é um pedido confirmado.</p>
+        <p class="review-status" id="reviewStatus" role="status" hidden></p>
+        <div class="review-actions">
+            <button type="button" id="returnToCart" class="review-back">Voltar à sacola</button>
+            <button type="button" id="saveOrderSummary" class="checkout-button">Salvar resumo</button>
+        </div>
+    </dialog>
+    <script src="runtime.js" defer></script>
     <script src="script.js" defer></script>
 
 </body>
