@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="280" viewBox="0 0 420 280">
+<rect width="420" height="280" fill="#f8efdc"/>
+<circle cx="216" cy="119" r="79" fill="#fff" opacity=".51"/>
+<ellipse cx="220" cy="178" rx="78" ry="8" fill="#776135" opacity=".1"/>
+<path d="M168 93h51v69h-51z" fill="#cba973" stroke="#9d763e" stroke-width="4"/><path d="M174 79h39v15h-39z" fill="#829762"/><path d="M173 114h42v26h-42z" fill="#fdf3db"/><path d="M238 94h48l-5 70h-39z" fill="#d6b77e" stroke="#9d763e" stroke-width="4"/><path d="M244 118h36" stroke="#fff7e2" stroke-width="5" stroke-linecap="round"/>
+<text x="210" y="236" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="17" fill="#776135">Ilustração da categoria</text>
+</svg>
