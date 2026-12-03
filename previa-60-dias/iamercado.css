@@ -1505,3 +1505,23 @@
     .ci-product-item { grid-template-columns: 54px minmax(0, 1fr); gap: 9px; padding: 10px; }
     .ci-product-name { font-size: 14px; }
 }
+
+.ci-product-unit-rate {
+    color: #176348;
+    font-size: 12px;
+    font-weight: 750;
+}
+.ci-quantity-note {
+    display: block;
+    color: #475c6f;
+    font-size: 12px;
+    line-height: 1.45;
+    margin-top: 3px;
+}
+.ci-suggestion-info .ci-quantity-note {
+    color: #176348;
+    font-size: 12px;
+    font-weight: 700;
+}
+.ci-substitution-option { flex-wrap: wrap; }
+.ci-substitution-option button { margin-inline-start: auto; }

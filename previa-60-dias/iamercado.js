@@ -107,15 +107,31 @@
     }
 
 
-    function productFamily(name) {
-        return normalize(name)
-            .replace(/\s+(?:\d+\s+unidades\s+de\s+)?\d+(?:[,.]\d+)?\s*(?:kg|g|ml|l|unidades?)\s*$/, "")
-            .trim();
-    }
+    const units = window.MercadoUnit;
 
     function isComparableProduct(a, b) {
         return normalize(a.category) === normalize(b.category) &&
-            productFamily(a.name) === productFamily(b.name);
+            units.family(a.name) === units.family(b.name);
+    }
+
+    function unitPriceText(product) {
+        const price = units.price(product);
+        return price ? `${money(price.cents / 100)}/${price.unit}` : "";
+    }
+
+    function formatAmount(amount, unit) {
+        const value = unit === "un" ? amount : amount / 1000;
+        return `${value.toLocaleString("pt-BR", {maximumFractionDigits: 3})} ${unit === "l" ? "L" : unit}`;
+    }
+
+    function alternativesFor(item) {
+        const cap = 99;
+        return getProducts().flatMap(product => {
+            if (!product.available || product.id === item.id || !isComparableProduct(item, product)) return [];
+            const existing = shoppingItems.find(row => row.id === product.id);
+            const proposal = units.replacement(item, product, item.quantity, cap - (existing?.quantity ?? 0));
+            return proposal ? [{product, ...proposal}] : [];
+        }).sort((a, b) => a.nextCents - b.nextCents || a.over - b.over);
     }
 
     function categoryIllustration(category) {
@@ -764,6 +780,7 @@
                     <span class="ci-product-unit-price">
                         ${money(item.price)} por embalagem
                     </span>
+                    ${unitPriceText(item) ? `<span class="ci-product-unit-rate">${unitPriceText(item)}</span>` : ""}
 
 
                     <div class="ci-product-controls">
@@ -1103,46 +1120,19 @@
         }
 
 
-        const suggestions = [];
-
-        shoppingItems.forEach(item => {
-
-            const alternatives = getProducts()
-                .filter(product => {
-
-                    return product.available &&
-                        product.id !== item.id &&
-                        isComparableProduct(product, item) &&
-                        product.price < item.price;
-
-                })
-                .sort((a, b) => a.price - b.price);
-
-
-            if (alternatives.length) {
-
-                const alternative = alternatives[0];
-
-                suggestions.push({
-
-                    original: item,
-                    alternative,
-                    saving: (
-                        item.price - alternative.price
-                    ) * item.quantity
-
-                });
-
-            }
-
+        const suggestions = shoppingItems.flatMap(item => {
+            // Um pacote menor não é economia se comprarmos menos produto.
+            const better = alternativesFor(item).find(option =>
+                option.comparable && option.nextCents < option.previousCents
+            );
+            return better ? [{original: item, ...better}] : [];
         });
-
 
         if (!suggestions.length) {
 
             ci.economy.innerHTML = `
                 <div class="ci-suggestion-empty">
-                    Não encontramos alternativas mais baratas para os mesmos produtos em outras embalagens.
+                    Nenhuma troca reduz o total mantendo a quantidade dos produtos da sua lista.
                 </div>
             `;
 
@@ -1162,12 +1152,18 @@
                     </strong>
 
                     <small>
-                        Alternativa: ${escapeHTML(suggestion.alternative.name)}
+                        ${suggestion.quantity} × ${escapeHTML(suggestion.product.name)}
+                        · ${unitPriceText(suggestion.product)}
+                    </small>
+                    <small class="ci-quantity-note">
+                        ${suggestion.over
+                            ? `Inclui ${formatAmount(suggestion.over, suggestion.unit)} a mais.`
+                            : "Mantém a quantidade da sua lista."}
                     </small>
 
                     <small>
-                        De ${money(suggestion.original.price)}
-                        por ${money(suggestion.alternative.price)}
+                        De ${money(suggestion.previousCents / 100)}
+                        por ${money(suggestion.nextCents / 100)} no total
                     </small>
 
                 </div>
@@ -1176,13 +1172,13 @@
                 <div class="ci-suggestion-action">
 
                     <strong class="ci-suggestion-saving">
-                        ${money(suggestion.saving)} a menos na lista
+                        ${money((suggestion.previousCents - suggestion.nextCents) / 100)} de economia
                     </strong>
 
                     <button
                         type="button"
                         data-ci-economy-product="${escapeHTML(suggestion.original.id)}"
-                        data-ci-alternative="${escapeHTML(suggestion.alternative.id)}"
+                        data-ci-alternative="${escapeHTML(suggestion.product.id)}"
                     >
                         Substituir
                     </button>
@@ -1225,16 +1221,7 @@
         if (!current || !ci.substitutionPanel) return;
 
 
-        const alternatives = getProducts()
-            .filter(product => {
-
-                return product.available &&
-                    product.id !== current.id &&
-                    isComparableProduct(product, current);
-
-            })
-            .sort((a, b) => a.price - b.price);
-
+        const alternatives = alternativesFor(current);
 
         ci.substitutionPanel.hidden = false;
 
@@ -1250,15 +1237,20 @@
 
         } else {
 
-            ci.substitutionProducts.innerHTML = alternatives.map(product => `
+            ci.substitutionProducts.innerHTML = alternatives.map(({product, quantity, nextCents, over, unit, comparable}) => `
 
                 <div class="ci-substitution-option">
 
                     <div>
 
-                        <strong>${escapeHTML(product.name)}</strong>
-
-                        <p>${money(product.price)}</p>
+                        <strong>${quantity} × ${escapeHTML(product.name)}</strong>
+                        <p>${money(nextCents / 100)} no total
+                            ${unitPriceText(product) ? `· ${unitPriceText(product)}` : ""}</p>
+                        <small class="ci-quantity-note">
+                            ${!comparable ? "Conteúdo não informado pelo catálogo."
+                                : over ? `Inclui ${formatAmount(over, unit)} a mais.`
+                                : "Mantém a quantidade da sua lista."}
+                        </small>
 
                     </div>
 
@@ -1308,16 +1300,15 @@
         }
 
 
-        const quantity = original.quantity;
+        const proposal = alternativesFor(original).find(option => option.product.id === alternative.id);
+        if (!proposal) {
+            notify("Essa opção não mantém a quantidade da lista.", "error");
+            return;
+        }
+        const {quantity} = proposal;
 
-        shoppingItems = shoppingItems.filter(
-            item => item.id !== originalId
-        );
-
-
-        const existing = shoppingItems.find(
-            item => item.id === alternative.id
-        );
+        shoppingItems = shoppingItems.filter(item => item.id !== originalId);
+        const existing = shoppingItems.find(item => item.id === alternative.id);
 
 
         if (existing) {
@@ -1556,21 +1547,17 @@
         }
 
 
-        shoppingItems.forEach(item => {
-
-            addToCart({
-
-                id: item.id,
-                name: item.name,
-                category: item.category,
-                price: item.price,
-                image: item.image,
-                description: item.description
-
-            }, item.quantity);
-
-        });
-
+        const conflict=shoppingItems.find(item=>!canAddCartLine(item,item.quantity));
+        if(conflict) {
+            notify(`Confira ${conflict.name} na sacola antes de enviar a lista. Nenhum item foi adicionado.`,"error");
+            return;
+        }
+        for(const item of shoppingItems){
+            if(!addToCart(item,item.quantity)){
+                notify("Não foi possível enviar toda a lista. Confira a sacola.","error");
+                return;
+            }
+        }
 
         window.location.assign("index.html?sacola=1");
 

@@ -172,7 +172,8 @@ function getProductData(card) {
         category,
         price,
         image,
-        description
+        description,
+        weightKind: card.dataset.weightKind || ""
     };
 }
 
@@ -471,7 +472,7 @@ function createCartPanel() {
 
         <div class="cart-footer">
             <p>
-                Subtotal
+                <span id="cartSubtotalLabel">Subtotal</span>
                 <strong id="cartSubtotal">R$ 0,00</strong>
             </p>
 
@@ -499,6 +500,13 @@ function createCartPanel() {
         }
     });
     panel.addEventListener("click", handleCartClick);
+    panel.addEventListener("change", event => {
+        const field = event.target.closest("[data-cart-policy]");
+        const item = field && cart[field.closest(".cart-item")?.dataset.id];
+        if (!item) return;
+        item.policy = cartPolicy(field.value);
+        saveStorage(STORAGE.cart,cart);
+    });
 }
 
 
@@ -554,13 +562,81 @@ $("#menuOpenCart")?.addEventListener("click", () => {
    11. ADICIONAR PRODUTOS AO CARRINHO
 ========================================================= */
 
-function addToCart(product, quantity = 1) {
+const weight = window.MercadoPeso;
+function cartPolicy(value) {
+    return window.MercadoPeso?.policy(value) || (["ask","none","plus2"].includes(value) ? value : "ask");
+}
+function lineCents(item) {
+    const price = Math.round(item.price * 100);
+    return weight?.valid(item.grams) ? weight.total(price,item.grams) : price * item.quantity;
+}
+function nameForDisplay(item) {
+    return weight?.valid(item.grams) ? item.name.replace(/\s+1kg$/i,"") : item.name;
+}
+function weightedLabels(item) {
+    const packages=item.packages??1;
+    const pieces=weight.split(item.grams,packages);
+    const packageText=packages>1 && pieces.length ? `${packages} pacotes de ${pieces.every(g=>g===pieces[0]) ? "" : "cerca de "}${weight.weightLabel(Math.round(item.grams/packages))}` : "";
+    return [weight.weightLabel(item.grams), item.quality,packageText].filter(Boolean).join(" · ");
+}
+function weightLimitsText(item) {
+    const ranges=weight.allowedRanges(item);
+    const describe=({min,max})=>min===max ? weight.weightLabel(min) : `${weight.weightLabel(min)} a ${weight.weightLabel(max)}`;
+    const label = ranges.length===1 && ranges[0].min===ranges[0].max ? "Peso aceito: "+describe(ranges[0])
+        : ranges.length ? "Faixa aceita: "+ranges.map(describe).join(" ou ") : "Nenhum peso encaixa nesse teto";
+    return [label, item.budgetCapCents!=null ? `teto de ${formatPrice(item.budgetCapCents/100)}` : "",
+        item.grams>=weight.THRESHOLD ? "desconto protegido" : ""].filter(Boolean).join(" · ");
+}
+function cardFor(id) {
+    return getAllProductCards().find(card => getProductData(card).id === id);
+}
+function refreshCartView() {
+    if (!saveStorage(STORAGE.cart, cart)) return false;
+    updateCartCount();
+    renderCart();
+    return true;
+}
+function canAddCartLine(product,quantity=1,settings=undefined) {
+    const prior=product?.id && cart[product.id];
+    if (!prior) return true;
+    if (settings?.grams != null) return settings.replace === true;
+    return !prior.grams && Number(prior.quantity) + Number(quantity) <= 99;
+}
+function addToCart(product, quantity = 1, settings = undefined) {
     if (!product?.id || product.price <= 0) {
         showNotification(
             "Não foi possível adicionar esse produto.",
             "error"
         );
         return;
+    }
+
+    if (!canAddCartLine(product,quantity,settings)) {
+        showNotification("Confira a quantidade que já está na sacola antes de adicionar.","error");
+        return false;
+    }
+    if (settings?.grams != null) {
+        if (!weight?.valid(settings.grams) || !Object.hasOwn(weight.preferences,product.weightKind)) return false;
+        const tolerance=weight.toleranceKey(settings.tolerance);
+        const packages=settings.packages??1, budgetCapCents=settings.budgetCapCents??null;
+        const price=Math.round(product.price*100);
+        if(!Number.isInteger(packages)||packages<1||packages>weight.maxPackages(settings.grams,tolerance) ||
+            (budgetCapCents!=null && (!Number.isSafeInteger(budgetCapCents) || budgetCapCents>10000000 ||
+                budgetCapCents<weight.total(price,settings.grams)))) {
+            showNotification("Revise o peso, os pacotes ou o teto em reais antes de adicionar.","error");
+            return false;
+        }
+        cart[product.id] = { ...product, quantity:1, grams:settings.grams,
+            quality:weight.preferences[product.weightKind].includes(settings.quality) ? settings.quality : "",
+            policy:cartPolicy(settings.policy), tolerance, packages, budgetCapCents,
+            keepDiscount:settings.grams>=weight.THRESHOLD };
+        if (!refreshCartView()) return false;
+        showNotification(`${weight.weightLabel(settings.grams)} de ${nameForDisplay(cart[product.id])} na sacola.`);
+        return true;
+    }
+    if (cart[product.id]?.grams) {
+        showNotification("Esse produto já está na sacola por peso. Ajuste a quantidade por lá.","error");
+        return false;
     }
 
     let safeQuantity = Math.max(
@@ -576,10 +652,12 @@ function addToCart(product, quantity = 1) {
         }
         safeQuantity = Math.min(remaining, safeQuantity);
         cart[product.id].quantity += safeQuantity;
+        if (settings?.policy && !cart[product.id].policy) cart[product.id].policy=cartPolicy(settings.policy);
     } else {
         cart[product.id] = {
             ...product,
-            quantity: safeQuantity
+            quantity: safeQuantity,
+            policy: cartPolicy(settings?.policy)
         };
     }
 
@@ -622,6 +700,7 @@ function renderCart() {
     if (!container || !subtotalElement) return;
 
     const items = Object.values(cart);
+    $("#cartSubtotalLabel").textContent = items.some(item => weight?.valid(item.grams)) ? "Subtotal estimado" : "Subtotal";
     $("#checkoutButton").disabled = items.length === 0;
     $("#saveShoppingList").disabled = items.length === 0;
     openCartButton?.setAttribute("aria-label", `Minha sacola, ${items.reduce((sum, item) => sum + item.quantity, 0)} itens`);
@@ -645,7 +724,10 @@ function renderCart() {
     let subtotal = 0;
 
     container.innerHTML = items.map(item => {
-        const itemTotal = item.price * item.quantity;
+        const itemTotal = lineCents(item) / 100;
+        const loose = weight?.valid(item.grams);
+        const opts = weight?.policies || {ask:"Me pergunte",none:"Não substitua",plus2:"Pode trocar até R$ 2 a mais"};
+        const policy = cartPolicy(item.policy);
 
         subtotal += itemTotal;
 
@@ -659,32 +741,23 @@ function renderCart() {
 
                 <div class="cart-item-info">
 
-                    <h3>${escapeHTML(item.name)}</h3>
+                    <h3>${escapeHTML(nameForDisplay(item))}</h3>
 
-                    <p>${formatPrice(item.price)}</p>
+                    <p>${loose ? `<strong>${formatPrice(itemTotal)}</strong> estimados · ${escapeHTML(weightedLabels(item))}` : formatPrice(item.price)}</p>
+                    ${loose ? `<p class="mc-cart-limits">${escapeHTML(weightLimitsText(item))}</p>` : ""}
 
                     <div class="quantity-controls">
-
-                        <button
-                            data-action="decrease"
-                            aria-label="Diminuir quantidade"
-                        >−</button>
-
-                        <span>${item.quantity}</span>
-
-                        <button
-                            data-action="increase"
-                            aria-label="Aumentar quantidade"
-                        >+</button>
-
-                        <button
-                            class="remove-cart-item"
-                            data-action="remove"
-                        >
-                            Remover
-                        </button>
-
+                        ${loose ? `<button type="button" class="mc-cart-edit" data-action="edit-weight">Ajustar peso</button>`
+                            : `<button data-action="decrease" aria-label="Diminuir quantidade">−</button>
+                               <span>${item.quantity}</span>
+                               <button data-action="increase" aria-label="Aumentar quantidade">+</button>`}
+                        <button class="remove-cart-item" data-action="remove">Remover</button>
                     </div>
+                    <label class="mc-cart-policy">Se faltar
+                        <select data-cart-policy aria-label="Se faltar: ${escapeHTML(nameForDisplay(item))}">
+                            ${Object.entries(opts).map(([key,label]) => `<option value="${key}" ${key===policy?"selected":""}>${label}</option>`).join("")}
+                        </select>
+                    </label>
 
                 </div>
             </div>
@@ -712,6 +785,11 @@ function handleCartClick(event) {
     const action = button.dataset.action;
 
     if (!cart[id]) return;
+    if (action === "edit-weight") {
+        const card = cardFor(id);
+        if (card) openDetailsPanel(card,{edit:true});
+        return;
+    }
 
     if (action === "increase") {
         if (cart[id].quantity >= 99) return;
@@ -747,19 +825,37 @@ const reviewDialog = $("#checkoutReview");
 let reviewSnapshot = null;
 
 function checkout() {
-    const items = Object.values(cart).map(item => ({ ...item }));
+    const items = Object.values(cart).map(item => ({ ...item, cents:lineCents(item) }));
     if (!items.length || !reviewDialog) return;
-    const cents = items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0);
+    const cents = items.reduce((sum, item) => sum + lineCents(item), 0);
     reviewSnapshot = { items, total: cents / 100, requestId: globalThis.crypto?.randomUUID?.() || `mc-${Date.now()}-${Math.random().toString(36).slice(2)}` };
     $("#reviewStorage").textContent = demoApi
-        ? "Salve seu resumo no banco de demonstração deste computador. Não é um pedido confirmado."
-        : "Salve sua lista de compras neste navegador. Ela não é um pedido confirmado.";
+        ? "O resumo fica no banco local de demonstração."
+        : "O resumo fica neste navegador.";
+    const loose = items.some(item => weight?.valid(item.grams));
+    $("#reviewWeightNotice").textContent=loose
+        ? "Simulação: nenhum pedido será enviado. O valor estimado pode variar na pesagem, respeitando o seu limite."
+        : "Pagamento não integrado. Nenhum pedido será enviado à loja nesta demonstração.";
+    $("#reviewTotalLabel").textContent = loose ? "Subtotal estimado" : "Subtotal dos produtos";
     $("#reviewItems").replaceChildren(...items.map(item => {
         const row = document.createElement("li");
         const description = document.createElement("span");
         const total = document.createElement("strong");
-        description.textContent = `${item.quantity} × ${item.name}`;
-        total.textContent = formatPrice(Math.round(item.price * 100) * item.quantity / 100);
+        description.textContent = weight?.valid(item.grams)
+            ? `${nameForDisplay(item)} · ${weightedLabels(item)}`
+            : `${item.quantity} × ${item.name}`;
+        if (weight?.valid(item.grams)) {
+            const limits = document.createElement("small");
+            limits.textContent=weightLimitsText(item);
+            description.append(limits);
+        }
+        const policy = cartPolicy(item.policy);
+        if (policy !== "ask") {
+            const small = document.createElement("small");
+            small.textContent = weight?.policies?.[policy] || (policy === "none" ? "Não substitua" : "Pode trocar até R$ 2 a mais");
+            description.append(small);
+        }
+        total.textContent = formatPrice(lineCents(item) / 100);
         row.append(description, total);
         return row;
     }));
@@ -787,7 +883,7 @@ $("#saveOrderSummary")?.addEventListener("click", async () => {
     const button = $("#saveOrderSummary");
     const status = $("#reviewStatus");
     button.disabled = true;
-    const signature = items => JSON.stringify(items.map(x => [x.id, x.quantity]).sort((a,b) => a[0].localeCompare(b[0])));
+    const signature = items => JSON.stringify(items.map(x => [x.id, x.quantity, x.grams ?? null, x.quality || "", cartPolicy(x.policy), x.tolerance??null, x.budgetCapCents??null, x.packages??1, lineCents(x)]).sort((a,b) => a[0].localeCompare(b[0])));
     const last = purchaseHistory[0];
     const same = last && Array.isArray(last.items) && signature(last.items) === signature(snapshot.items)
         && (!demoApi || last.fromDemoDatabase);
@@ -799,7 +895,8 @@ $("#saveOrderSummary")?.addEventListener("click", async () => {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     request_id: snapshot.requestId,
-                    items: snapshot.items.map(({id, quantity}) => ({id, quantity}))
+                    items: snapshot.items.map(({id,quantity,grams,quality,policy,tolerance,packages,budgetCapCents,keepDiscount}) =>
+                        ({id,quantity,grams,quality,policy:cartPolicy(policy),tolerance,packages,budgetCapCents,keepDiscount}))
                 }),
                 signal: AbortSignal.timeout(7000)
             });
@@ -831,7 +928,7 @@ $("#saveOrderSummary")?.addEventListener("click", async () => {
    15. PAINEL DE DETALHES
 ========================================================= */
 
-function openDetailsPanel(card) {
+function openDetailsPanel(card,{edit=false}={}) {
     if (!detailsPanel) {
         showNotification("Painel de detalhes não encontrado.", "error");
         return;
@@ -843,6 +940,7 @@ function openDetailsPanel(card) {
     closeMarketMenu();
 
     detailsPanel.dataset.productId = product.id;
+    detailsPanel.classList.toggle("mc-weight-panel", Boolean(product.weightKind));
 
     const image = $("#detailsImage");
     const category = $("#detailsCategory");
@@ -857,9 +955,10 @@ function openDetailsPanel(card) {
     }
 
     if (category) category.textContent = product.category;
-    if (name) name.textContent = product.name;
+    if (name) name.textContent = product.weightKind ? product.name.replace(/\s+1kg$/i,"") : product.name;
     if (description) description.textContent = product.description;
-    if (price) price.textContent = formatPrice(product.price);
+    if (price) price.textContent = formatPrice(product.price) + (product.weightKind ? "/kg" : "");
+    setUpWeightOptions(product, edit);
 
     setDetailsQuantity(1);
 
@@ -903,6 +1002,112 @@ detailsOverlay?.addEventListener("click", event => {
 /* =========================================================
    16. QUANTIDADE NOS DETALHES
 ========================================================= */
+
+let weighingProduct = null, weightMode = "grams", currentWeightQuote = 0,
+    currentBudgetCap = null, editingWeight = false;
+const weightUnit = $("#weightUnit");
+const weightTolerance = $("#weightTolerance");
+const weightPackages = $("#weightPackages");
+function scaledInput(value,precision) {
+    const parts=String(value).trim().replace(",",".").split(".");
+    if(parts.length>2||!/^\d+$/.test(parts[0])||
+        (parts[1]!=null&&(!/^\d+$/.test(parts[1])||parts[1].length>precision))) return NaN;
+    return Number(parts[0])*10**precision+Number((parts[1]||"").padEnd(precision,"0")||"0");
+}
+const weightBox = $("#weightOptions");
+const weightInput = $("#weightRequest");
+
+function setUpWeightOptions(product,edit) {
+    if(!weightBox || !weight) return;
+    const choices = weight.preferences[product.weightKind];
+    weighingProduct = choices ? product : null;
+    editingWeight = Boolean(edit && choices && cart[product.id]);
+    $(".details-quantity").hidden = Boolean(choices);
+    weightBox.hidden = !choices;
+    $("#detailsAddCart").disabled = false;
+    $("#detailsAddCart").textContent = editingWeight ? "Atualizar na sacola" : "Adicionar à sacola";
+    $("#weightReplaceNote").hidden = !editingWeight;
+    if(!choices) return;
+    const prior = cart[product.id];
+    const quality = $("#weightQuality");
+    quality.replaceChildren(new Option("Sem preferência",""),...choices.map(x=>new Option(x,x)));
+    if(prior?.quality) quality.value=prior.quality;
+    $("#weightQualityLabel").textContent = ["fruta","legume"].includes(product.weightKind) ? "Maturação" : "Corte ou preparo";
+    $("#weightPolicy").replaceChildren(...Object.entries(weight.policies).map(([k,v])=>new Option(v,k)));
+    $("#weightPolicy").value=cartPolicy(prior?.policy);
+    const budget=Number.isInteger(prior?.budgetCapCents);
+    weightTolerance.replaceChildren(...Object.entries(weight.tolerances).map(([k,v])=>new Option(v,k)));
+    weightTolerance.value=weight.toleranceKey(prior?.tolerance);
+    weightUnit.value="g";
+    const mode=budget ? "budget" : "grams";
+    weightBox.querySelector(`input[value="${mode}"]`).checked=true;
+    setWeightMode(mode, budget ? (prior.budgetCapCents/100).toFixed(2) : prior?.grams || 500);
+    weightPackages.value=String(Math.min(prior?.packages??1,weightPackages.options.length));
+    $("#weightAdjustments").open=false;
+    updateWeightQuote();
+}
+function setWeightMode(mode, value) {
+    if (!weightInput || !weighingProduct) return;
+    weightMode=mode;
+    const budget=mode==="budget";
+    $("#weightRequestLabel").textContent=budget?"Quanto quer gastar (R$)":"Peso desejado";
+    weightUnit.hidden=budget;
+    $("#weightHelp").textContent=budget?"Este valor é o máximo autorizado para este item."
+        :(weightUnit.value==="kg"?"Ex.: 1,200 kg.":"Ex.: 500 g. Você também pode escolher kg.");
+    weightInput.inputMode=budget||weightUnit.value==="kg"?"decimal":"numeric";
+    weightInput.value=value;
+    updateWeightQuote();
+}
+function updateWeightQuote() {
+    if(!weighingProduct) return;
+    const price=Math.round(weighingProduct.price*100);
+    const budget=weightMode==="budget";
+    const requested=scaledInput(weightInput.value,budget?2:(weightUnit.value==="kg"?3:0));
+    currentBudgetCap=budget && Number.isSafeInteger(requested) && requested>=1 && requested<=10000000 ? requested : null;
+    currentWeightQuote=budget ? weight.fromBudget(price,currentBudgetCap) : (weight.valid(requested)?requested:0);
+    $("#detailsAddCart").disabled = !currentWeightQuote;
+    const g=currentWeightQuote;
+    const quote=$("#weightQuote"), promo=$("#weightDiscount"), range=$("#weightRange"), split=$("#weightSplit");
+    const mode=weight.toleranceKey(weightTolerance.value);
+    const priorCount=Number(weightPackages.value)||1;
+    const cap=weight.maxPackages(g,mode);
+    if(weightPackages.options.length!==cap){
+        weightPackages.replaceChildren(...Array.from({length:cap},(_,i)=>new Option(i===0?"1 pacote":`${i+1} pacotes`,i+1)));
+    }
+    weightPackages.value=String(Math.min(priorCount,cap));
+    if(!g) {
+        quote.textContent=budget?`Informe um valor válido. O mínimo é 100 g (${formatPrice(weight.total(price,weight.MIN)/100)}).`
+            :"Informe de 100 g a 20 kg, em passos de 50 g.";
+        promo.textContent="Oferta de exemplo: 5% a partir de 1 kg.";
+        range.textContent=""; split.textContent="";
+        return;
+    }
+    const final=weight.total(price,g), original=weight.total(price,g,false);
+    quote.textContent=`${weight.weightLabel(g)} · ${formatPrice(final/100)} estimados`;
+    range.textContent=weightLimitsText({grams:g,tolerance:mode,budgetCapCents:currentBudgetCap,price:weighingProduct.price}) + ".";
+    const sizes=weight.split(g,Number(weightPackages.value));
+    split.textContent=sizes.length>1 ? `Estimativa por pacote: ${[...new Set(sizes)].map(weight.weightLabel).join(" ou ")}.` : "";
+    if(g<weight.THRESHOLD) {
+        const promotion=weight.total(price,weight.THRESHOLD);
+        promo.textContent=`Faltam ${weight.weightLabel(weight.THRESHOLD-g)} para o desconto de 5%. Com 1 kg: ${formatPrice(promotion/100)} em vez de ${formatPrice(price/100)}.`;
+    } else {
+        promo.textContent=`Desconto de exemplo aplicado: de ${formatPrice(original/100)} por ${formatPrice(final/100)}. Só finalize com o desconto preservado.`;
+    }
+}
+weightInput?.addEventListener("input",updateWeightQuote);
+weightUnit?.addEventListener("change",()=>{
+    const g=currentWeightQuote||500;
+    setWeightMode("grams",weightUnit.value==="kg"?(g/1000).toLocaleString("pt-BR"):g);
+});
+weightTolerance?.addEventListener("change",updateWeightQuote);
+weightPackages?.addEventListener("change",updateWeightQuote);
+weightBox?.addEventListener("change",e=>{
+    if(e.target.name!=="weightMode" || !weighingProduct) return;
+    const next=e.target.value, g=currentWeightQuote||500;
+    const value=next==="budget"?(weight.total(Math.round(weighingProduct.price*100),g)/100).toFixed(2)
+        : weightUnit.value==="kg"?(g/1000).toLocaleString("pt-BR"):g;
+    setWeightMode(next,value);
+});
 
 const decreaseDetails = $("#decreaseDetailsQuantity");
 const increaseDetails = $("#increaseDetailsQuantity");
@@ -962,6 +1167,15 @@ $("#detailsAddCart")?.addEventListener("click", () => {
 
     const product = getProductData(card);
     const quantity = getDetailsQuantity();
+    if (product.weightKind && weightBox && !weightBox.hidden) {
+        if(!currentWeightQuote) return;
+        if(addToCart(product,1,{grams:currentWeightQuote,quality:$("#weightQuality").value,policy:$("#weightPolicy").value, tolerance:weightTolerance.value,
+            packages:Number(weightPackages.value), budgetCapCents:currentBudgetCap,replace:editingWeight})) {
+            closeDetailsPanel();
+            if(editingWeight) openCart();
+        }
+        return;
+    }
 
     closeDetailsPanel();
 
@@ -995,7 +1209,8 @@ document.addEventListener("click", event => {
     const product = getProductData(card);
 
     if (addButton) {
-        addToCart(product);
+        if (product.weightKind && weight) openDetailsPanel(card,{edit:Boolean(cart[product.id])});
+        else addToCart(product);
     }
 
     if (favoriteButton) {
@@ -1003,7 +1218,7 @@ document.addEventListener("click", event => {
     }
 
     if (detailsButton) {
-        openDetailsPanel(card);
+        openDetailsPanel(card,{edit:Boolean(product.weightKind && cart[product.id])});
     }
 });
 
@@ -1134,18 +1349,31 @@ function installComparison() {
     });
 
     $("#openComparison").addEventListener("click", () => {
-        const items = [...comparedProducts.values()].sort((a,b) => a.price - b.price);
+        const items = [...comparedProducts].map(([id,previous]) => { const card=cardFor(id); return card ? getProductData(card) : previous; });
         if (items.length < 2) return;
+        const quotes = items.map(item => window.MercadoUnit?.price(item));
+        const allMatch = quotes[0] && quotes.every(q => q?.unit === quotes[0].unit);
+        const cheapest = allMatch ? Math.min(...quotes.map(q => q.cents)) : null;
+        const uniqueBest = allMatch && quotes.filter(q => q.cents === cheapest).length === 1;
         $("#compareRows").replaceChildren(...items.map((item,index) => {
             const row=document.createElement("li");
             const text=document.createElement("span");
             const name=document.createElement("b");
             const cat=document.createElement("small");
+            const unit=document.createElement("small");
             const price=document.createElement("strong");
             name.textContent=item.name;
-            cat.textContent=item.category + (index === 0 && items[1].price > item.price ? " · Menor preço" : "");
-            price.textContent=formatPrice(item.price);
+            cat.textContent=item.category;
+            price.textContent=formatPrice(item.price) + (item.weightKind ? "/kg" : "");
             text.append(name,cat);
+            const quote=quotes[index];
+            if(quote){
+                const label={kg:"kg",l:"litro",un:"unidade"}[quote.unit];
+                unit.className="mc-compare-unit";
+                const better = uniqueBest && quote.cents===cheapest;
+                unit.textContent=`${formatPrice(quote.cents/100)} por ${label}${better ? " · menor preço por medida" : ""}`;
+                text.append(unit);
+            }
             row.append(text,price);
             return row;
         }));
@@ -1313,36 +1541,53 @@ function openHistory() {
 function openPrePurchases() {
     closeMarketMenu();
 
-    const content = prePurchases.length
-        ? prePurchases.map(item => `
-            <div class="pre-purchase-item">
-                <div>
-                    <h3>${escapeHTML(item.name)}</h3>
-                    <p>${Math.max(1, Number(item.quantity) || 1)} un. · ${formatPrice(item.price)} por unidade</p>
-                </div>
-
-                <button
-                    class="primary-button"
-                    data-prepurchase-add="${escapeHTML(item.id)}"
-                >
-                    Adicionar
-                </button>
-            </div>
-        `).join("") + `<button type="button" id="restoreShoppingList" class="checkout-button">Adicionar toda a lista à sacola</button>`
-        : `
-            <div class="empty-state">
-                <h3>Nenhuma lista salva</h3>
-                <p>Na sua sacola, toque em Salvar como lista para guardar os produtos neste navegador.</p>
-            </div>
-        `;
-
-    openInformationPanel("Listas salvas", content);
+    const current=prePurchases.map(item=>{
+        const card=cardFor(item.id) || getAllProductCards().find(card=>{
+            const p=getProductData(card);
+            return p.name===item.name && p.category===item.category;
+        });
+        const product=card ? getProductData(card) : null;
+        if(!product) return {previous:item};
+        const next={...item,...product};
+        const before=lineCents(item), after=lineCents(next);
+        return {previous:item,product,next,before,after};
+    });
+    const overBudget=x=>x.previous.budgetCapCents!=null && x.after>x.previous.budgetCapCents;
+    const allowed=current.filter(x=>x.product && !overBudget(x) && canAddCartLine(x.product,x.previous.quantity,{grams:x.previous.grams}));
+    const content=current.length ? `
+        <p class="mc-replay-note">Confira as quantidades e os preços atuais antes de repetir a compra. Os itens indisponíveis não entram na sacola.</p>
+        <div class="mc-replay-items">${current.map((line,i)=>{
+            const {previous:item,product,before,after}=line;
+            return `<div class="pre-purchase-item">
+                <div><h3>${escapeHTML(nameForDisplay(item))}</h3>
+                    <p>${weight?.valid(item.grams) ? escapeHTML(weightedLabels(item)) : `${Number(item.quantity)} un.`} · ${product ? formatPrice(after/100) : "Indisponível no catálogo"}</p>
+                    ${product && before!==after ? `<p class="mc-price-change">Antes ${formatPrice(before/100)} · agora ${formatPrice(after/100)}</p>` : ""}
+                </div>${allowed.includes(line) ? `<button type="button" class="primary-button" data-replay-one="${i}">Adicionar</button>`
+                        : product ? `<small class="mc-price-change">${overBudget(line) ? "Acima do teto salvo. Escolha o valor novamente no catálogo."
+                            : "Confira o item que já está na sacola antes de repetir."}</small>` : ""}
+            </div>`;
+        }).join("")}</div>
+        <button type="button" id="restoreShoppingList" class="checkout-button" ${allowed.length ? "" : "disabled"}>Adicionar toda a lista à sacola</button>
+    ` : `<div class="empty-state"><h3>Nenhuma lista salva</h3><p>Na sacola, toque em Salvar como lista para usar esses itens na próxima semana.</p></div>`;
+    openInformationPanel("Listas salvas",content);
+    const add = ({product,previous}) => addToCart(product,previous.quantity,{
+        grams:product.weightKind ? previous.grams : undefined,
+        quality:previous.quality,
+        policy:previous.policy,
+        tolerance:previous.tolerance,
+        packages:previous.packages,
+        budgetCapCents:previous.budgetCapCents,
+    });
+    function finishReplay() { closeInformationPanel(); openCart(); }
+    $$("[data-replay-one]").forEach(button=>button.addEventListener("click",()=>{
+        if(add(current[Number(button.dataset.replayOne)])) finishReplay();
+    }));
     $("#restoreShoppingList")?.addEventListener("click", () => {
-        for (const item of prePurchases) addToCart(item, item.quantity);
-        closeInformationPanel();
-        openCart();
+        allowed.forEach(add);
+        finishReplay();
     });
 }
+
 
 function openInformationPanel(title, content) {
     let overlay = $("#informationOverlay");
@@ -1599,6 +1844,12 @@ function initializeMarket() {
     updateCartCount();
     renderCart();
     installComparison();
+    for (const card of getAllProductCards()) {
+        const item = getProductData(card);
+        if (!item.weightKind || !weight) continue;
+        $(".add-cart",card).textContent = "Escolher peso";
+        $(".product-price",card).textContent = formatPrice(item.price) + "/kg";
+    }
     filterProducts();
 
     if (demoApi) {
@@ -1609,7 +1860,7 @@ function initializeMarket() {
                 for (const card of getAllProductCards()) {
                     const product = getProductData(card);
                     const price = $(".product-price", card);
-                    if (price && serverCatalog.has(product.id)) price.textContent = formatPrice(product.price);
+                    if (price && serverCatalog.has(product.id)) price.textContent = formatPrice(product.price) + (product.weightKind ? "/kg" : "");
                     if (cart[product.id]) cart[product.id].price = product.price;
                 }
                 renderCart();

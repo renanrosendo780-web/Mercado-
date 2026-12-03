@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#081e31">
+    <title>Modo separação | Mercado Confiança</title>
+    <link rel="stylesheet" href="separacao.css">
+    <script src="pesagem.js" defer></script>
+    <script src="separacao.js" defer></script>
+</head>
+<body>
+<a class="prep-skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="prep-top">
+    <nav class="prep-wrap prep-nav" aria-label="Navegação da loja">
+        <a class="prep-brand" href="index.html"><b aria-hidden="true">C</b><span>Mercado Confiança<small>LUGAR CERTO</small></span></a>
+        <a class="prep-back" href="admin.html">Painel da loja</a>
+    </nav>
+</header>
+<main class="prep-wrap" id="conteudo">
+    <header class="prep-hero">
+        <div class="prep-hero-copy">
+            <p class="prep-eyebrow"><span aria-hidden="true">●</span> Área da loja · demonstração</p>
+            <h1>Modo separação</h1>
+            <p>Separe por setor, confira os pesos e marque o que ficou em falta.</p>
+        </div>
+        <svg class="prep-hero-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="12" y="9" width="40" height="47" rx="5"/>
+            <path d="M25 9V6h14v3M21 24l3 3 5-6M35 24h9M21 37l3 3 5-6M35 37h9M21 49h23"/>
+        </svg>
+    </header>
+
+    <section class="prep-dashboard" aria-label="Resumo da separação">
+        <div class="prep-overview">
+            <p class="prep-kicker">LISTA PARA SEPARAR</p>
+            <label for="prepOrders">Escolha um resumo</label>
+            <select id="prepOrders"></select>
+            <p id="prepSource" class="prep-help"></p>
+        </div>
+        <div class="prep-progress">
+            <p class="prep-kicker">ANDAMENTO</p>
+            <p id="prepProgressLabel" aria-live="polite">0 de 0 itens conferidos</p>
+            <progress id="prepProgress" max="1" value="0" aria-label="Itens conferidos"></progress>
+            <p id="prepProgressBreakdown" class="prep-help"></p>
+        </div>
+    </section>
+    <p class="prep-disclaimer">Modo local: as marcações ficam neste navegador e não alteram pedidos nem o estoque real.</p>
+
+    <section class="prep-checklist" aria-labelledby="prepListTitle">
+        <header>
+            <h2 id="prepListTitle">Rota de separação</h2>
+            <p id="prepSectorCount"></p>
+        </header>
+        <div id="prepSectors"></div>
+    </section>
+    <p id="prepStatus" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>

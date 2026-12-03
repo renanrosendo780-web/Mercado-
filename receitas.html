@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b2335">
+    <title>Receitas | Mercado Confiança</title>
+    <link rel="stylesheet" href="paginas.css">
+    <link rel="stylesheet" href="receitas.css">
+</head>
+<body>
+<a class="recipe-skip" href="#receitas">Pular para as receitas</a>
+<nav class="market-page-bar" aria-label="Navegação da loja">
+    <a class="page-brand" href="index.html"><b aria-hidden="true">C</b><span>Mercado Confiança<small>LUGAR CERTO</small></span></a>
+    <div class="market-page-links">
+        <a href="iamercado.html">Planejador</a>
+        <a href="dispensa.html">Despensa</a>
+        <a href="receitas.html" aria-current="page">Receitas</a>
+        <a href="index.html?sacola=1">Sacola</a>
+    </div>
+</nav>
+<main class="recipe-shell" id="receitas">
+    <header class="recipe-intro">
+        <div>
+            <p class="recipe-eyebrow">COZINHA CONFIANÇA</p>
+            <h1>Escolha o prato.<br>Compre só o que falta.</h1>
+            <p>Ajuste as porções, confira o que já tem na despensa e mande os ingredientes selecionados pra sacola.</p>
+        </div>
+        <svg class="recipe-hero-art" viewBox="0 0 325 223" aria-hidden="true" focusable="false">
+            <circle cx="167" cy="119" r="89" fill="#d9edbf" opacity=".11"/>
+            <circle cx="167" cy="119" r="107" fill="none" stroke="#b9dd98" opacity=".26"/>
+            <path d="M64 125h203c-7 39-41 68-96 68S77 166 64 125z" fill="#90ce9c"/>
+            <path d="M67 128h197c-16 19-50 32-96 32-43 0-77-11-101-32z" fill="#cfeab2"/>
+            <ellipse cx="166" cy="124" rx="100" ry="18" fill="#163b3e" stroke="#bce4a6" stroke-width="5"/>
+            <path d="M123 121q17-36 34 0m-5 2q22-49 49-2m-21 2q16-25 35 0" fill="none" stroke="#f6c970" stroke-width="7" stroke-linecap="round"/>
+            <path d="M106 115c-4-11-15-17-23-13 3 8 11 13 23 13zm110 0c2-14 10-19 26-19-4 12-13 19-26 19z" fill="#aade9d"/>
+            <path d="M126 81c-12-12 6-20 0-30m38 22c-12-13 8-20 1-33m33 39c-8-11 7-20 2-30" fill="none" stroke="#e5f5ca" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+            <path d="M81 178l-19 10m191-6 19 8M71 94l-14-4m213 7 14-5" stroke="#c1e3a1" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+            <ellipse cx="167" cy="200" rx="82" ry="6" fill="#061b26" opacity=".4"/>
+        </svg>
+    </header>
+    <section class="recipe-picker" aria-labelledby="pickRecipe">
+        <div class="recipe-heading">
+            <p class="recipe-eyebrow">PASSO 01</p>
+            <h2 id="pickRecipe">O que vamos cozinhar?</h2>
+            <p>Escolha uma receita simples para montar a sua lista.</p>
+        </div>
+        <div id="recipeChoices" class="recipe-choices" role="group" aria-label="Escolher receita"></div>
+    </section>
+    <section class="recipe-builder" aria-labelledby="buildRecipe">
+        <div class="recipe-list-card">
+            <header class="recipe-list-head">
+                <div class="recipe-heading">
+                    <p class="recipe-eyebrow">PASSO 02</p>
+                    <h2 id="buildRecipe">Separe os ingredientes</h2>
+                    <p id="recipeCurrent"></p>
+                </div>
+                <div class="recipe-portions">
+                    <label for="recipePortions">Pessoas</label>
+                    <select id="recipePortions">
+                        <option value="1">1 pessoa</option>
+                        <option value="2">2 pessoas</option>
+                        <option value="3">3 pessoas</option>
+                        <option value="4" selected>4 pessoas</option>
+                        <option value="5">5 pessoas</option>
+                        <option value="6">6 pessoas</option>
+                        <option value="7">7 pessoas</option>
+                        <option value="8">8 pessoas</option>
+                        <option value="9">9 pessoas</option>
+                        <option value="10">10 pessoas</option>
+                        <option value="11">11 pessoas</option>
+                        <option value="12">12 pessoas</option>
+                    </select>
+                </div>
+            </header>
+            <p class="recipe-stock-note">Quando a despensa tem quantidade suficiente, o ingrediente começa desmarcado. Você também pode desmarcar o que já tem em casa.</p>
+            <div id="recipeIngredients" class="recipe-ingredients"></div>
+        </div>
+        <aside class="recipe-checkout" aria-labelledby="recipeCheckoutTitle">
+            <p class="recipe-eyebrow">PASSO 03</p>
+            <h2 id="recipeCheckoutTitle">Para a sua sacola</h2>
+            <div class="recipe-summary" aria-live="polite">
+                <p id="recipeSelection">Nenhuma embalagem selecionada</p>
+                <strong id="recipeTotal">R$ 0,00</strong>
+            </div>
+            <p class="recipe-summary-note">O valor soma as embalagens inteiras do catálogo. Ele pode incluir uma sobra para usar depois.</p>
+            <button id="recipeAddCart" type="button" class="recipe-main-button" disabled>Adicionar ingredientes</button>
+            <a class="recipe-open-cart" href="index.html?sacola=1">Ver minha sacola <span aria-hidden="true">→</span></a>
+            <p id="recipeStatus" class="recipe-status" role="status" hidden></p>
+        </aside>
+    </section>
+    <section class="recipe-method" aria-labelledby="recipeMethodTitle">
+        <p class="recipe-eyebrow">NA COZINHA</p>
+        <h2 id="recipeMethodTitle">Como preparar</h2>
+        <p id="recipeSeasoning"></p>
+        <ol id="recipeSteps"></ol>
+    </section>
+</main>
+<footer class="recipe-footer">Mercado Confiança · Produtos e preços de demonstração.</footer>
+<template id="recipeIngredient">
+    <div class="recipe-ingredient">
+        <label class="recipe-line-body">
+            <input type="checkbox">
+            <span class="recipe-line-info">
+                <strong class="recipe-item-name"></strong>
+                <span class="recipe-line-amount"></span>
+                <span class="recipe-line-pantry"></span>
+            </span>
+        </label>
+        <span class="recipe-line-purchase">
+            <span class="recipe-packs"></span>
+            <strong class="recipe-line-price"></strong>
+        </span>
+    </div>
+</template>
+<script src="runtime.js" defer></script>
+<script src="catalogo.js" defer></script>
+<script src="pesagem.js" defer></script>
+    <script src="script.js" defer></script>
+<script src="receitas.js" defer></script>
+</body>
+</html>
